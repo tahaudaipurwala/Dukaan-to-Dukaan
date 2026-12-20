@@ -38,3 +38,6 @@ Thumbs.db
 
 # Local request logs
 requests-*.jsonl
+
+# TypeScript incremental build info
+*.tsbuildinfo

@@ -1,0 +1,22 @@
+{
+  "name": "dukaan-to-dukaan",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --pretty",
+    "test": "npm run build && node --test packages/commerce-domain/dist/tests/commerce-domain.test.js packages/test-fixtures/dist/tests/integration.test.js",
+    "clean": "node -e \"const fs=require('fs'); for (const p of ['packages/commerce-domain/dist','packages/validation/dist','packages/procurement-engine/dist','packages/test-fixtures/dist']) fs.rmSync(p,{recursive:true,force:true});\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}
