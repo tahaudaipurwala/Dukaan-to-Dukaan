@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./dist/tests",
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "types": ["node"]
+  },
+  "include": [
+    "src/types/**/*.ts",
+    "src/profiles/index.ts",
+    "src/catalogue/**/*.ts",
+    "src/pricing/**/*.ts",
+    "src/quotes/**/*.ts",
+    "src/reservations/**/*.ts",
+    "src/storage/stateFactory.ts",
+    "tests/**/*.ts"
+  ]
+}

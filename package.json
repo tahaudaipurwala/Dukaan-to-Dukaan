@@ -1,19 +1,27 @@
 {
   "name": "dukaan-to-dukaan",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
+    "build:packages": "tsc -b",
     "build": "tsc -b",
-    "typecheck": "tsc -b --pretty",
-    "test": "npm run build && node --test packages/commerce-domain/dist/tests/commerce-domain.test.js packages/test-fixtures/dist/tests/integration.test.js",
-    "clean": "node -e \"const fs=require('fs'); for (const p of ['packages/commerce-domain/dist','packages/validation/dist','packages/procurement-engine/dist','packages/test-fixtures/dist']) fs.rmSync(p,{recursive:true,force:true});\""
+    "build:alpha": "npm run build:packages && npm --workspace @dukaan/wholesaler run build:alpha",
+    "build:beta": "npm run build:packages && npm --workspace @dukaan/wholesaler run build:beta",
+    "dev:alpha": "npm run build:packages && npm --workspace @dukaan/wholesaler run dev:alpha",
+    "dev:beta": "npm run build:packages && npm --workspace @dukaan/wholesaler run dev:beta",
+    "preview:alpha": "npm --workspace @dukaan/wholesaler run preview:alpha",
+    "preview:beta": "npm --workspace @dukaan/wholesaler run preview:beta",
+    "typecheck": "tsc -b --pretty && npm --workspace @dukaan/wholesaler run typecheck",
+    "test": "npm run build:packages && node --test packages/commerce-domain/dist/tests/commerce-domain.test.js packages/test-fixtures/dist/tests/integration.test.js && npm --workspace @dukaan/wholesaler run test",
+    "clean": "node -e \"const fs=require('fs'); for (const p of ['packages/commerce-domain/dist','packages/validation/dist','packages/procurement-engine/dist','packages/test-fixtures/dist','apps/wholesaler/dist']) fs.rmSync(p,{recursive:true,force:true});\""
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
