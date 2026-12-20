@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+coverage/
+
+# Secrets (NEVER commit API keys)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local reference clone
+external/agentic-web-reference/
+
+# Local artefacts
+playwright-report/
+test-results/
+conformance-output/
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Deployment & IDE
+.vercel/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local request logs
+requests-*.jsonl
