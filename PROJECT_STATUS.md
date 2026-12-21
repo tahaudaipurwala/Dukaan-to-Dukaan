@@ -1,13 +1,8 @@
 # Project Status - Dukaan-to-Dukaan
 
 ## Current State
-- Active phase: Phase 6 (End-to-end cross-site verification & deployment prep) - next
-- Milestone 1: COMPLETED
-- Phase 2: COMPLETED (8/8 tests)
-- Phase 3: COMPLETED (12/12 tests + Chrome verification)
-- Phase 4a: COMPLETED (agent layer + build_network --check OK + check_partner OK)
-- Phase 4b: COMPLETED (visible chat UI + official check_site PASS for Alpha & Beta)
-- Phase 5: COMPLETED (Retail Kirana Hub built, tested, conformance PASS)
+- Active phase: Phase 11 (HTTPS deployment) - ready to start
+- Optional pending: Phase 7 (Judge Mode / split-screen demo), Phase 10 (live BYOK walkthrough for recording)
 
 ## Phase Tracker
 | Phase | Description | Status | Evidence |
@@ -18,32 +13,24 @@
 | 3 | Wholesaler app ALPHA/BETA | COMPLETED | 12/12 tests; Chrome verified |
 | 4a | Agentify wholesaler (protocol layer) | COMPLETED | build_network --check OK; check_partner OK |
 | 4b | Visible chat UI wiring | COMPLETED | check_site --local-site PASS both |
-| 5 | Retail shop dashboard + agentify | COMPLETED | 3/3 tests; check_partner OK from Retail to both; files-only 20/20 PASS for all 3; check_site --local-site Result: PASS for Retailer |
-| 6 | Cross-site agent collaboration verification | NOT STARTED | Next |
-| 7 | Judge Mode + multi-supplier UX polish | NOT STARTED | - |
-| 8 | Approval & reservation E2E | NOT STARTED | - |
-| 9 | Multi-supplier polish | NOT STARTED | - |
-| 10 | Official conformance & browser testing | NOT STARTED | - |
-| 11 | Deploy 3 public HTTPS sites | NOT STARTED | - |
+| 5 | Retail shop dashboard + agentify | COMPLETED | 3/3 tests; 3-node conformance PASS |
+| 6 | Verification, compliance docs, HTTPS readiness | COMPLETED | static 84/84 PASS; live 90/90 PASS |
+| 7 | Judge Mode / split-screen demo | NOT STARTED | optional |
+| 10 | Live BYOK walkthrough for demo | PARTIAL | static conformance PASS; real-model walkthrough pending |
+| 11 | Deploy 3 public HTTPS sites | NOT STARTED | Next |
 | 12 | Video, screenshots & submission | NOT STARTED | - |
 
-## Phase 5 Evidence
-- apps/retail-shop/: React + Vite + strict TypeScript, 10 SKUs aligned with @dukaan/test-fixtures and Phase 4 wholesaler catalogue (SKU-OIL-1L, SKU-RICE-5KG, SKU-CEM-50KG, ...).
-- Deterministic retailerService.ts: restock plan, quote paise integrity + completeness check, ranking (balanced vs urgent, complete beats incomplete), PO approval with SHA-256 digest + idempotency + version guard.
-- 3/3 unit tests pass: restock plan, quote tamper rejection + incomplete-never-beats-complete, PO approval enforcement.
-- tailore site.js: GREETING, DIALOGS.approve_purchase_order, pre-dialog checkPurchaseOrderApproval guard.
-- partner_rules verbatim from Cognizant template with website_get_store_state substituted — build warning cleared.
-- Official checks with all 3 servers running:
-  - check_partner.mjs http://localhost:4174/wholesaler_alpha --origin http://127.0.0.1:4173 -> OK
-  - check_partner.mjs "http://[::1]:4175/wholesaler_beta" --origin http://127.0.0.1:4173 -> OK
-  - check_partner.mjs http://127.0.0.1:4173/kirana_retailer -> OK (confirmed "Its bridge shares no actions" — private inventory never leaks into third-party frames)
-  - Files-only check: 20/20 file rules PASS for Retailer, Alpha, Beta (S2 https WARN expected on localhost)
-  - Full page check (Retailer, --local-site): Result: PASS — P1 page.runs, P3 page.grounded, P5 page.partner (consent card verified: check answered Decline and nothing was sent to Alpha), P6 page.key all PASS. P2 / P4 INFO as expected (no real Otari key; pre-dialog stale-version guard refused synthetic call).
+## Phase 6 Evidence
+- scripts/verify-phase6.mjs: 84 static PASS + 6 live PASS = 90/90 (0 failed)
+- Static checks per site: required artifacts present, runtime/ SHA-256 parity vs upstream (39 files), build_network --check, schema allowlist, irreversible effects confirmed, bridge boundary and callerOrigins, bridge-core.js smoke tests
+- Live checks (with all 3 loopback servers running):
+  - check_partner.mjs OK for retailer + both suppliers from retailer origin
+  - check_site.mjs --local-site Result: PASS for all 3 sites (P1, P3, P5, P6 PASS; P2, P4 INFO as expected without CONFORMANCE_OTARI_API_KEY)
+- scripts/configure-https-origins.mjs: dry-run safe HTTPS origin rewriter (ready for Phase 11)
+- docs/PROTOCOL_COMPLIANCE.md: Phase 6 Compliance Matrix appended; TBD filled with real 90/90 summary
 
-## Known Limitations / Honest Notes
-- Static browser-local state is per-origin (IndexedDB in wholesalers; React state in retailer — Phase 10 may add IndexedDB persistence for retailer).
-- S2 HTTPS WARN on localhost; public deployment (Phase 11) must use HTTPS.
-- P2 real Otari model request skipped locally without CONFORMANCE_OTARI_API_KEY; live model path to be verified with a budget-limited key in Phase 10 / demo.
-- P4 INFO: pre-dialog stale-version guard refused checker synthetic approve_purchase_order call before dialog opened; no irreversible write executed.
-- Supplier bridge exposes read/quote/counter-offer preview only, not cross-origin reserve_order write. Approved retailer PO is a local record ("approved_locally_pending_supplier_reservation") with a direct link to the winning supplier's page to complete final reservation. This matches the upstream rule: promise only what the partner bridge actually shares.
-- Free-tier Gemini / OpenRouter providers hit 503/429 during test; use Otari (default router) with low-spend key for demo.
+## Known Limitations (carried from Phase 5)
+- Static browser-local state per origin; no cross-origin database.
+- S2 https WARN on localhost; public deployment (Phase 11) will use HTTPS.
+- P2 real Otari model request skipped in conformance unless CONFORMANCE_OTARI_API_KEY is set; live model walkthrough for the recording is done manually via AI model settings with any working provider.
+- P4 INFO: pre-dialog stale-version guard refused checker synthetic approve_purchase_order call before dialog opened — safe behaviour, no irreversible write occurred.

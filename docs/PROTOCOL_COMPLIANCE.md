@@ -121,3 +121,36 @@ Full page conformance (check_site.mjs --local-site) for Retailer:
 - P4 INFO — approve_purchase_order marked irreversible; pre-dialog checkPurchaseOrderApproval refused checker synthetic stale-version call; nothing was sent
 
 Honest boundary recorded: supplier bridges expose read/quote/counter-offer preview only, not cross-origin reserve_order write. Retailer approve_purchase_order records a human-approved local PO (status approved_locally_pending_supplier_reservation) with SHA-256 digest and a direct link to the winning supplier's page to complete the final reservation on the supplier's own origin.
+
+## Phase 6 Compliance Matrix
+
+Upstream reference commit: 588a6b150af31d513a3a8df1be2349d51eabeb58 (cognizant-ai-labs/agentic-web)
+Protocol identifiers: nsdeploy-link/v1, nsdeploy-agent-mcp/v1, .well-known/nsdeploy.json, .well-known/nsdeploy-agent.json
+Default router & model: https://api.otari.ai/api/v1 with alibaba/qwen3.8-flash
+Devpost rules deadline: TBD — verify from https://cognizant-agenticweb.devpost.com/rules
+
+### Origin Topology & Cookie Isolation (local demo)
+- Retail Kirana Hub: http://127.0.0.1:4173 — network http://127.0.0.1:4173/kirana_retailer — allowed_peers: [http://localhost:4174, http://[::1]:4175] — bridge: none (private inventory not shared)
+- Wholesaler Alpha: http://localhost:4174 — network http://localhost:4174/wholesaler_alpha — allowed_peers: [] — bridge: read-only preview for http://127.0.0.1:4173
+- Wholesaler Beta: http://[::1]:4175 — network http://[::1]:4175/wholesaler_beta — allowed_peers: [] — bridge: read-only preview for http://127.0.0.1:4173
+Three distinct hostnames are mandatory because BYOK cookies are scoped per hostname across ports. Production must use three distinct HTTPS origins.
+
+### Action & Effect Scope
+Supplier site actions (Alpha & Beta): get_catalogue (read), check_availability (read), generate_bulk_quote (write), evaluate_counter_offer (write), reserve_order (irreversible), get_order_status (read, local-only).
+Supplier bridge actions (cross-origin): get_catalogue, check_availability, generate_bulk_quote, evaluate_counter_offer — all effect "read" and availability "bridge". reserve_order and get_order_status never cross the bridge.
+Retail Kirana site actions: get_store_state (read), update_inventory_stock (write), compute_restock_plan (read), record_supplier_quote (write), compare_supplier_quotes (read), approve_purchase_order (irreversible), get_purchase_order_status (read). No retailer bridge actions.
+
+### Documented Spec Gaps & Scope Boundaries
+1. Write-action confirmation gap (Spec §3.1): the unmodified patched runtime executes read and write actions immediately without a confirmation dialog; only irreversible actions prompt. Therefore reserve_order and approve_purchase_order are marked irreversible; draft/evaluation actions remain reversible write locally.
+2. No cross-origin reserve_order write window (v1): supplier bridges run in a hidden iframe without a React page or write-window.js popup. Retailer records approved_locally_pending_supplier_reservation and gives the buyer the winning supplier's direct page URL to complete final reservation on the supplier's own origin.
+3. Static bundle MCP facade: agent_mcp.available is false (public_mcp_facade false) because all three nodes are static bundles with no hosted backend.
+4. Unsupported real-world capabilities: no UPI/card/bank payments, GST e-invoices, credit/EMI, live delivery tracking, order cancel/amend, or SMS/email/WhatsApp dispatch. Assistants refuse these explicitly.
+5. Unmodified runtime rule: runtime/ is copied verbatim from external/agentic-web-reference/skills/agentify-website/runtime/ and verified via SHA-256 parity in scripts/verify-phase6.mjs.
+
+### Phase 6 Verification Script
+- scripts/verify-phase6.mjs (static conformance + optional --live); npm run verify:phase6 / npm run verify:phase6:live
+- scripts/configure-https-origins.mjs (HTTPS origin rewriter with --dry-run / --write)
+
+### Phase 6 Verification Result
+Summary: 90 passed, 0 failed (npm run verify:phase6:live, 2026-12-22)
+
