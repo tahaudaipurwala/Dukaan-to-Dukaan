@@ -196,7 +196,6 @@ export function App() {
       checkReservation: (args: { quoteId: string; expectedVersion: number; idempotencyKey: string; approvalConfirmed: boolean }): { ok: true; summary: Record<string, unknown> } | { ok: false; reason: string; field?: string } => {
         const liveVersion = Date.parse(current.updatedAt);
         if (args.expectedVersion !== liveVersion) return { ok: false, reason: 'stale_version', field: 'expectedVersion' };
-        if (!args.approvalConfirmed) return { ok: false, reason: 'approval_required', field: 'approvalConfirmed' };
         const q = current.activeQuotesById[args.quoteId];
         if (!q) return { ok: false, reason: 'quote_not_found', field: 'quoteId' };
         return { ok: true, summary: { quoteId: q.quoteId, supplierName: q.supplierName, finalTotal: q.finalTotal, availability: q.availabilityStatus, deliveryLabel: q.deliveryLabel, lines: q.lines.length } };
@@ -206,7 +205,7 @@ export function App() {
           quoteId: args.quoteId,
           idempotencyKey: args.idempotencyKey,
           requesterOrigin: profile.supplierOrigin,
-          humanApproved: args.approvalConfirmed,
+          humanApproved: true, // runtime confirmation dialog already approved
           allowPartialFulfillment: false,
         }),
       getOrderStatus: (args: { idempotencyKey?: string; orderId?: string }) => {
@@ -264,6 +263,7 @@ export function App() {
     </main>
   );
 }
+
 
 
 

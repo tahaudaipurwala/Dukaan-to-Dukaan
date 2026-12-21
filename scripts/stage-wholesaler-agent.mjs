@@ -1,4 +1,4 @@
-import { cp, mkdir, access } from "node:fs/promises";
+import { cp, mkdir, access, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,5 +81,22 @@ execFileSync(
   ],
   { stdio: "inherit" }
 );
+
+// Inject assistant UI into the built index.html (Vite never bundles these static files)
+const indexHtmlPath = path.join(outDir, "index.html");
+let html = await readFile(indexHtmlPath, "utf8");
+const supplierName = profile === "beta" ? "Wholesaler Beta" : "Wholesaler Alpha";
+const sectionHtml = (await readFile(path.join(sharedAgenticDir, "assistant-section.html"), "utf8"))
+  .replaceAll("{{SUPPLIER_NAME}}", supplierName);
+
+if (!html.includes("assistant.css")) {
+  html = html.replace("</head>", `    <link rel="stylesheet" href="./assistant.css">\n  </head>`);
+}
+if (!html.includes('id="assistant"')) {
+  const injection = `\n    ${sectionHtml.trim()}\n    <script type="module" src="./site.js"></script>`;
+  html = html.replace("</body>", `${injection}\n  </body>`);
+}
+await writeFile(indexHtmlPath, html, "utf8");
+console.log(`[stage] Injected assistant section into ${indexHtmlPath}`);
 
 console.log(`\n[stage-wholesaler-agent] Staged ${profile} at ${outDir}`);

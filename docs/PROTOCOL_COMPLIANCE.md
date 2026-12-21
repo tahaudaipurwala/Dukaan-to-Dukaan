@@ -76,3 +76,18 @@
 - Bridge callerOrigins restricted to http://127.0.0.1:4173; no "*" wildcard.
 - Spec gap noted: under the patched reference runtime, read/write actions execute immediately without confirmation dialog; only irreversible (reserve_order) prompts confirmation. Per spec §3.1, runtimes should confirm writes first; logged honestly as a runtime gap, not a project deviation.
 - Runtime files copied verbatim from external/agentic-web-reference/skills/agentify-website/runtime/ without modification.
+
+## Phase 4b Conformance Result (Full Page + Files, Local)
+Command run for each supplier:
+  node external/agentic-web-reference/conformance/check_site.mjs <url> --local-site
+
+Alpha (http://localhost:4174/wholesaler_alpha): Result PASS
+Beta  (http://[::1]:4175/wholesaler_beta):    Result PASS
+
+Rule outcomes (both):
+- PASS: S1, M1, M2, M3, M4, M5, L1, N1-N12, F1, R1, P1, P3, P5, P6
+- WARN: S2 (http on localhost; expected for local testing, published site must use https)
+- INFO: P2 (real Otari model request skipped because CONFORMANCE_OTARI_API_KEY was not set)
+- INFO: P4 (reserve_order is marked irreversible; pre-dialog checkReservation refused the checker synthetic call with stale expectedVersion before any dialog opened; nothing was sent)
+
+Page check drove both pages with the reference runtime layout, typed a stand-in key in AI model settings, observed 9 scripted model requests, and confirmed website_check_availability, website_get_catalogue, website_generate_bulk_quote, website_evaluate_counter_offer, website_get_order_status, and website_reserve_order were offered to the front agent.
