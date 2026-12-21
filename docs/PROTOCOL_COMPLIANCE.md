@@ -65,3 +65,14 @@
 - node skills/agentify-website/scripts/build_network.mjs --check
 - node skills/agentify-website/scripts/serve_site.mjs <site folder> --host <host> --port <port>
 - node skills/agentify-website/scripts/check_partner.mjs <partner network URL> --origin <caller origin>
+
+## Phase 4a Evidence (Wholesaler Agentification)
+- Agentified artifacts built for both profiles:
+  - wholesaler_alpha: http://localhost:4174/wholesaler_alpha
+  - wholesaler_beta: http://[::1]:4175/wholesaler_beta
+- build_network.mjs --manifest generated: <network>.network.json, agent-mcp.json, .well-known/nsdeploy.json, .well-known/nsdeploy-agent.json, bridge/action-bridge.html, bridge/agent-manifest.json.
+- build_network.mjs --check: OK: these files are up to date (both profiles).
+- check_partner.mjs OK from retail origin http://127.0.0.1:4173 to both suppliers.
+- Bridge callerOrigins restricted to http://127.0.0.1:4173; no "*" wildcard.
+- Spec gap noted: under the patched reference runtime, read/write actions execute immediately without confirmation dialog; only irreversible (reserve_order) prompts confirmation. Per spec §3.1, runtimes should confirm writes first; logged honestly as a runtime gap, not a project deviation.
+- Runtime files copied verbatim from external/agentic-web-reference/skills/agentify-website/runtime/ without modification.

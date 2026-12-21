@@ -1,0 +1,71 @@
+{
+  "brand": "Wholesaler Alpha Assistant",
+  "networks": [
+    {
+      "name": "wholesaler_alpha",
+      "front_man": "wholesaler_alpha_assistant",
+      "hocon": "./wholesaler_alpha.network.json",
+      "description": "Ask about wholesale catalogue stock, bulk pricing tiers, quotations, 1-round counter-offers, and demo stock reservations.",
+      "tags": ["agentified-website", "b2b-wholesale"],
+      "sample_queries": [
+        "What SKUs are currently in stock and what bulk discount tiers apply?",
+        "Check availability for 30 units of oil and 20 units of rice.",
+        "Generate a bulk quotation for 30 oil and 20 rice for delivery.",
+        "Can you evaluate a 2 percentage point counter-offer on that quote?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Supplier node calls no external peer sites; exposes read/quote actions via bridge only to listed callerOrigins."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "wholesaler_alpha",
+    "front_man": "wholesaler_alpha_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#0f766e" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "wholesaler_alpha",
+        "front_man": "wholesaler_alpha_assistant",
+        "aliases": ["wholesaler_alpha", "wholesaler_alpha_assistant"],
+        "url": "wholesaler_alpha"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_catalogue",
+      "check_availability",
+      "generate_bulk_quote",
+      "evaluate_counter_offer",
+      "reserve_order",
+      "get_order_status"
+    ]
+  }
+}

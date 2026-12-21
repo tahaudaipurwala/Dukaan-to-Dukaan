@@ -41,3 +41,7 @@ requests-*.jsonl
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Server request logs (never commit)
+logs/
+*.jsonl

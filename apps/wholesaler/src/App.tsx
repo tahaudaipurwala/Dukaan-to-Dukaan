@@ -28,6 +28,7 @@ import type {
   WholesalerPersistedRecord,
   WholesalerStorageStatus,
 } from './types/wholesaler.js';
+import { registerWholesalerPageAdapter } from './agent/wholesaler-page-adapter.js';
 
 export function App() {
   const { profile, descriptor } = useMemo(() => getActiveWholesalerConfig(), []);
@@ -128,6 +129,96 @@ export function App() {
     return verifyReceiptIntegrity(receipt);
   }, []);
 
+
+  // Phase 4: register the singleton page adapter consumed by site-actions.js
+  useEffect(() => {
+    if (!state) return;
+    const current = state;
+    const adapter = {
+      catalogIds: () => current.catalogue.map((s) => s.productId),
+      getCatalogue: (args?: { category?: string; search?: string }) => {
+        const cat = args?.category;
+        const catFilter: 'ALL' | 'FMCG' | 'Hardware' | 'Electrical' =
+          cat === 'FMCG' || cat === 'Hardware' || cat === 'Electrical' ? cat : 'ALL';
+        return {
+          ok: true,
+          profileId: profile.supplierId,
+          displayName: profile.businessName,
+          stateVersion: Date.parse(current.updatedAt),
+          generatedAtIso: new Date().toISOString(),
+          items: current.catalogue.filter((s) => {
+            if (catFilter !== 'ALL' && s.category !== catFilter) return false;
+            const needle = (args?.search ?? '').toLowerCase();
+            if (!needle) return true;
+            return (
+              s.name.toLowerCase().includes(needle) ||
+              s.productId.toLowerCase().includes(needle) ||
+              s.category.toLowerCase().includes(needle)
+            );
+          }),
+        };
+      },
+      checkAvailability: (args: { items: Array<{ productId: string; quantity: number }> }) => {
+        const byId = new Map(current.catalogue.map((s) => [s.productId, s]));
+        const results = args.items.map((req) => {
+          const sku = byId.get(req.productId);
+          if (!sku) {
+            return { productId: req.productId, requestedQty: req.quantity, availableQty: 0, status: 'not_carried' as const };
+          }
+          const q = sku.availableQuantity;
+          const status = q >= req.quantity ? 'available' : q > 0 ? 'partial' : 'out_of_stock';
+          return { productId: req.productId, name: sku.name, requestedQty: req.quantity, availableQty: q, shortfallQty: Math.max(0, req.quantity - q), status };
+        });
+        return { ok: true, profileId: profile.supplierId, allAvailable: results.every((r) => r.status === 'available'), items: results };
+      },
+      generateBulkQuote: (args: { items: Array<{ productId: string; quantity: number }>; deliveryMode?: 'pickup' | 'delivery'; notes?: string }) =>
+        handleGenerateQuote({
+          requestId: `REQ-AGENT-${Date.now()}`,
+          requesterOrigin: profile.supplierOrigin,
+          lines: args.items,
+        }),
+      evaluateCounterOffer: async (args: { quoteId?: string; items?: Array<{ productId: string; quantity: number }>; requestedDiscountPp: number }) => {
+        let quoteId = args.quoteId;
+        if (!quoteId && args.items && args.items.length > 0) {
+          const q = await handleGenerateQuote({
+            requestId: `REQ-AGENT-PRE-${Date.now()}`,
+            requesterOrigin: profile.supplierOrigin,
+            lines: args.items,
+          });
+          if (q.ok) quoteId = q.value.quoteId;
+        }
+        if (!quoteId) return { ok: false, reason: 'quoteId required' };
+        return handleCounterOffer(
+          { quoteId, extraDiscountPercent: args.requestedDiscountPp, rationale: 'Buyer counter-offer via agent' },
+          profile.supplierOrigin,
+        );
+      },
+      checkReservation: (args: { quoteId: string; expectedVersion: number; idempotencyKey: string; approvalConfirmed: boolean }): { ok: true; summary: Record<string, unknown> } | { ok: false; reason: string; field?: string } => {
+        const liveVersion = Date.parse(current.updatedAt);
+        if (args.expectedVersion !== liveVersion) return { ok: false, reason: 'stale_version', field: 'expectedVersion' };
+        if (!args.approvalConfirmed) return { ok: false, reason: 'approval_required', field: 'approvalConfirmed' };
+        const q = current.activeQuotesById[args.quoteId];
+        if (!q) return { ok: false, reason: 'quote_not_found', field: 'quoteId' };
+        return { ok: true, summary: { quoteId: q.quoteId, supplierName: q.supplierName, finalTotal: q.finalTotal, availability: q.availabilityStatus, deliveryLabel: q.deliveryLabel, lines: q.lines.length } };
+      },
+      reserveOrder: (args: { quoteId: string; expectedVersion: number; idempotencyKey: string; approvalConfirmed: boolean }) =>
+        handleReserve({
+          quoteId: args.quoteId,
+          idempotencyKey: args.idempotencyKey,
+          requesterOrigin: profile.supplierOrigin,
+          humanApproved: args.approvalConfirmed,
+          allowPartialFulfillment: false,
+        }),
+      getOrderStatus: (args: { idempotencyKey?: string; orderId?: string }) => {
+        const found = Object.values(current.receiptsByOrderId).find(
+          (r) => (args.orderId && r.orderId === args.orderId) || (args.idempotencyKey && r.idempotencyKey === args.idempotencyKey),
+        );
+        return found ? { ok: true, receipt: found } : { ok: false, reason: 'not_found' };
+      },
+    };
+    return registerWholesalerPageAdapter(adapter);
+  }, [state, profile, handleGenerateQuote, handleCounterOffer, handleReserve]);
+
   if (!state) {
     return (
       <main className="app-shell">
@@ -173,3 +264,6 @@ export function App() {
     </main>
   );
 }
+
+
+
