@@ -1,39 +1,42 @@
 {
-  "name": "dukaan-to-dukaan",
-  "version": "0.3.0",
-  "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">=22.0.0"
-  },
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
-  "scripts": {
-    "build:packages": "tsc -b",
-    "build": "tsc -b",
-    "build:alpha": "npm run build:packages && npm --workspace @dukaan/wholesaler run build:alpha",
-    "build:beta": "npm run build:packages && npm --workspace @dukaan/wholesaler run build:beta",
-    "dev:alpha": "npm run build:packages && npm --workspace @dukaan/wholesaler run dev:alpha",
-    "dev:beta": "npm run build:packages && npm --workspace @dukaan/wholesaler run dev:beta",
-    "preview:alpha": "npm --workspace @dukaan/wholesaler run preview:alpha",
-    "preview:beta": "npm --workspace @dukaan/wholesaler run preview:beta",
-    "typecheck": "tsc -b --pretty && npm --workspace @dukaan/wholesaler run typecheck",
-    "test": "npm run build:packages && node --test packages/commerce-domain/dist/tests/commerce-domain.test.js packages/test-fixtures/dist/tests/integration.test.js && npm --workspace @dukaan/wholesaler run test",
-    "clean": "node -e \"const fs=require('fs'); for (const p of ['packages/commerce-domain/dist','packages/validation/dist','packages/procurement-engine/dist','packages/test-fixtures/dist','apps/wholesaler/dist']) fs.rmSync(p,{recursive:true,force:true});\"",
-    "agent:build:alpha": "npm run build:alpha && node scripts/stage-wholesaler-agent.mjs alpha",
-    "agent:build:beta": "npm run build:beta && node scripts/stage-wholesaler-agent.mjs beta",
-    "agent:build": "npm run agent:build:alpha && npm run agent:build:beta",
-    "agent:check": "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/alpha/wholesaler_alpha.hocon --manifest apps/wholesaler/dist/alpha/agent-manifest.json --check && node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/beta/wholesaler_beta.hocon --manifest apps/wholesaler/dist/beta/agent-manifest.json --check",
-    "build:retail-shop": "npm run build:packages && npm --workspace @dukaan/retail-shop run build",
-    "agent:build:retail-shop": "npm run build:retail-shop && node scripts/stage-retailer-agent.mjs",
-    "agent:check:retail-shop": "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/retail-shop/dist/kirana_retailer.hocon --manifest apps/retail-shop/dist/agent-manifest.json --check",
-    "verify:phase6": "node scripts/verify-phase6.mjs",
-    "verify:phase6:live": "node scripts/verify-phase6.mjs --live"
-  },
-  "devDependencies": {
-    "@types/node": "^22.10.0",
-    "typescript": "^5.7.2"
-  }
+    "name":  "dukaan-to-dukaan",
+    "version":  "0.3.0",
+    "private":  true,
+    "type":  "module",
+    "engines":  {
+                    "node":  "\u003e=22.0.0"
+                },
+    "workspaces":  [
+                       "packages/*",
+                       "apps/*"
+                   ],
+    "scripts":  {
+                    "build:packages":  "tsc -b",
+                    "build":  "tsc -b",
+                    "build:alpha":  "npm run build:packages \u0026\u0026 npm --workspace @dukaan/wholesaler run build:alpha",
+                    "build:beta":  "npm run build:packages \u0026\u0026 npm --workspace @dukaan/wholesaler run build:beta",
+                    "dev:alpha":  "npm run build:packages \u0026\u0026 npm --workspace @dukaan/wholesaler run dev:alpha",
+                    "dev:beta":  "npm run build:packages \u0026\u0026 npm --workspace @dukaan/wholesaler run dev:beta",
+                    "preview:alpha":  "npm --workspace @dukaan/wholesaler run preview:alpha",
+                    "preview:beta":  "npm --workspace @dukaan/wholesaler run preview:beta",
+                    "typecheck":  "tsc -b --pretty \u0026\u0026 npm --workspace @dukaan/wholesaler run typecheck",
+                    "test":  "npm run build:packages \u0026\u0026 node --test packages/commerce-domain/dist/tests/commerce-domain.test.js packages/test-fixtures/dist/tests/integration.test.js \u0026\u0026 npm --workspace @dukaan/wholesaler run test",
+                    "clean":  "node -e \"const fs=require(\u0027fs\u0027); for (const p of [\u0027packages/commerce-domain/dist\u0027,\u0027packages/validation/dist\u0027,\u0027packages/procurement-engine/dist\u0027,\u0027packages/test-fixtures/dist\u0027,\u0027apps/wholesaler/dist\u0027]) fs.rmSync(p,{recursive:true,force:true});\"",
+                    "agent:build:alpha":  "npm run build:alpha \u0026\u0026 node scripts/stage-wholesaler-agent.mjs alpha",
+                    "agent:build:beta":  "npm run build:beta \u0026\u0026 node scripts/stage-wholesaler-agent.mjs beta",
+                    "agent:build":  "npm run agent:build:alpha \u0026\u0026 npm run agent:build:beta",
+                    "agent:check":  "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/alpha/wholesaler_alpha.hocon --manifest apps/wholesaler/dist/alpha/agent-manifest.json --check \u0026\u0026 node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/beta/wholesaler_beta.hocon --manifest apps/wholesaler/dist/beta/agent-manifest.json --check",
+                    "build:retail-shop":  "npm run build:packages \u0026\u0026 npm --workspace @dukaan/retail-shop run build",
+                    "agent:build:retail-shop":  "npm run build:retail-shop \u0026\u0026 node scripts/stage-retailer-agent.mjs",
+                    "agent:check:retail-shop":  "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/retail-shop/dist/kirana_retailer.hocon --manifest apps/retail-shop/dist/agent-manifest.json --check",
+                    "verify:phase6":  "node scripts/verify-phase6.mjs",
+                    "verify:phase6:live":  "node scripts/verify-phase6.mjs --live",
+                    "release:audit":  "npm run verify:phase6 \u0026\u0026 node scripts/pre-submit-audit.mjs",
+                    "release:audit:strict":  "npm run verify:phase6 \u0026\u0026 node scripts/pre-submit-audit.mjs --strict",
+                    "hosting:configs":  "node scripts/generate-hosting-configs.mjs"
+                },
+    "devDependencies":  {
+                            "@types/node":  "^22.10.0",
+                            "typescript":  "^5.7.2"
+                        }
 }

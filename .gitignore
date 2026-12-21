@@ -45,3 +45,6 @@ requests-*.jsonl
 # Server request logs (never commit)
 logs/
 *.jsonl
+
+# Generated deploy artifacts (regenerate per real deployment)
+deploy/

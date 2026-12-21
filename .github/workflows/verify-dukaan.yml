@@ -1,0 +1,48 @@
+name: Verify Dukaan-to-Dukaan
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Clone upstream reference (pinned commit)
+        run: |
+          git clone https://github.com/cognizant-ai-labs/agentic-web.git external/agentic-web-reference
+          cd external/agentic-web-reference
+          git checkout 588a6b150af31d513a3a8df1be2349d51eabeb58
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and test workspaces
+        run: |
+          npm run typecheck
+          npm test
+          npm --workspace @dukaan/retail-shop run typecheck
+          npm --workspace @dukaan/retail-shop run test
+
+      - name: Build and stage all three agentified nodes
+        run: |
+          npm run agent:build
+          npm run agent:build:retail-shop
+
+      - name: Run Phase 6 static conformance check
+        run: npm run verify:phase6
+
+      - name: Run pre-submission leak and header audit
+        run: node scripts/pre-submit-audit.mjs

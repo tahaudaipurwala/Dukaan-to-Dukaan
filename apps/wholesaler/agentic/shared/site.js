@@ -17,6 +17,32 @@ export class AssistantMount {
     },
   };
 
+/**
+   * Chrome's password manager saves by hostname (ignoring port). If two tabs share
+   * a hostname (e.g. localhost:4173 and localhost:4174), updating a "password" on one
+   * silently replaces the other. Mark the key field as `new-password` so Chrome never
+   * offers to save or update it — the runtime's own cookie is the only key store.
+   */
+  static hardenPasswordFields() {
+    document.querySelectorAll('#agent-app input[type="password"]').forEach((input) => {
+      if (input.getAttribute('autocomplete') !== 'new-password') {
+        input.setAttribute('autocomplete', 'new-password');
+        input.setAttribute('autocorrect', 'off');
+        input.setAttribute('autocapitalize', 'off');
+        input.setAttribute('spellcheck', 'false');
+      }
+    });
+  }
+
+  static startPasswordHardenObserver() {
+    const app = document.querySelector('#agent-app');
+    if (!app || app.dataset.nsHardenApplied === '1') return;
+    app.dataset.nsHardenApplied = '1';
+    AssistantMount.hardenPasswordFields();
+    const obs = new MutationObserver(() => AssistantMount.hardenPasswordFields());
+    obs.observe(app, { childList: true, subtree: true });
+  }
+
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
@@ -27,6 +53,7 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      AssistantMount.startPasswordHardenObserver();
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
@@ -207,3 +234,4 @@ export class AssistantMount {
 if (typeof window !== "undefined") {
   await AssistantMount.start();
 }
+
