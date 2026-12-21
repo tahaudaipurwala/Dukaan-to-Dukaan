@@ -25,7 +25,10 @@
     "agent:build:alpha": "npm run build:alpha && node scripts/stage-wholesaler-agent.mjs alpha",
     "agent:build:beta": "npm run build:beta && node scripts/stage-wholesaler-agent.mjs beta",
     "agent:build": "npm run agent:build:alpha && npm run agent:build:beta",
-    "agent:check": "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/alpha/wholesaler_alpha.hocon --manifest apps/wholesaler/dist/alpha/agent-manifest.json --check && node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/beta/wholesaler_beta.hocon --manifest apps/wholesaler/dist/beta/agent-manifest.json --check"
+    "agent:check": "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/alpha/wholesaler_alpha.hocon --manifest apps/wholesaler/dist/alpha/agent-manifest.json --check && node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/wholesaler/dist/beta/wholesaler_beta.hocon --manifest apps/wholesaler/dist/beta/agent-manifest.json --check",
+    "build:retail-shop": "npm run build:packages && npm --workspace @dukaan/retail-shop run build",
+    "agent:build:retail-shop": "npm run build:retail-shop && node scripts/stage-retailer-agent.mjs",
+    "agent:check:retail-shop": "node external/agentic-web-reference/skills/agentify-website/scripts/build_network.mjs apps/retail-shop/dist/kirana_retailer.hocon --manifest apps/retail-shop/dist/agent-manifest.json --check"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

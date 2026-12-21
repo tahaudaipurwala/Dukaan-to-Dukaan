@@ -91,3 +91,33 @@ Rule outcomes (both):
 - INFO: P4 (reserve_order is marked irreversible; pre-dialog checkReservation refused the checker synthetic call with stale expectedVersion before any dialog opened; nothing was sent)
 
 Page check drove both pages with the reference runtime layout, typed a stand-in key in AI model settings, observed 9 scripted model requests, and confirmed website_check_availability, website_get_catalogue, website_generate_bulk_quote, website_evaluate_counter_offer, website_get_order_status, and website_reserve_order were offered to the front agent.
+
+## Phase 5 Conformance Result (Retail Kirana Hub + 3-node check)
+
+Three nodes served simultaneously on distinct loopback hostnames:
+- http://127.0.0.1:4173 (Retail Kirana Hub, kirana_retailer)
+- http://localhost:4174 (Wholesaler Alpha, wholesaler_alpha)
+- http://[::1]:4175 (Wholesaler Beta, wholesaler_beta)
+
+Partner link verification (check_partner.mjs) from retailer origin http://127.0.0.1:4173:
+- Wholesaler Alpha: OK — bridge exposes get_catalogue, check_availability, generate_bulk_quote, evaluate_counter_offer (read/preview only)
+- Wholesaler Beta: OK — same four read/preview actions
+- Retailer self-check: OK — "Its bridge shares no actions" (private inventory never executes in third-party frames)
+- allowed_peers on retailer manifest lists exactly the two supplier origins; link_labels maps them in kirana_retailer.hocon.
+
+Files-only conformance (check_site.mjs --files-only):
+- Retailer: 20/20 file rules PASS (S1, M1-M5, L1, N1-N12, F1, R1)
+- Alpha:    20/20 file rules PASS
+- Beta:     20/20 file rules PASS
+- S2 https WARN on localhost (expected); published site must use https.
+
+Full page conformance (check_site.mjs --local-site) for Retailer:
+- Result: PASS
+- P1 page.runs PASS — 12 model requests, agent ran tools
+- P3 page.grounded PASS — website_get_purchase_order_status offered, called, result returned
+- P5 page.partner PASS — "The page asked before it contacted wholesaler_alpha. The check said no, and the page sent it nothing."
+- P6 page.key PASS — visitor key sent only to api.otari.ai
+- P2 INFO — real Otari model request skipped (no CONFORMANCE_OTARI_API_KEY in env)
+- P4 INFO — approve_purchase_order marked irreversible; pre-dialog checkPurchaseOrderApproval refused checker synthetic stale-version call; nothing was sent
+
+Honest boundary recorded: supplier bridges expose read/quote/counter-offer preview only, not cross-origin reserve_order write. Retailer approve_purchase_order records a human-approved local PO (status approved_locally_pending_supplier_reservation) with SHA-256 digest and a direct link to the winning supplier's page to complete the final reservation on the supplier's own origin.

@@ -1,0 +1,74 @@
+{
+  "brand": "Kirana Retailer Hub",
+  "networks": [
+    {
+      "name": "kirana_retailer",
+      "front_man": "kirana_retailer_assistant",
+      "hocon": "./kirana_retailer.network.json",
+      "description": "Check low-stock inventory, ask Wholesaler Alpha and Beta for bulk quotes, rank complete quotes, and approve local demo purchase orders.",
+      "tags": ["agentified-website", "b2b-procurement"],
+      "sample_queries": [
+        "Which SKUs are low on stock and how much should I reorder?",
+        "Ask Wholesaler Alpha and Wholesaler Beta to quote my current restock plan.",
+        "Compare the recorded quotes for a balanced order versus an urgent order."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:4174",
+    "http://[::1]:4175"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner supplier sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "kirana_retailer",
+    "front_man": "kirana_retailer_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1d4ed8" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "kirana_retailer",
+        "front_man": "kirana_retailer_assistant",
+        "aliases": ["kirana_retailer", "kirana_retailer_assistant"],
+        "url": "kirana_retailer"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_store_state",
+      "update_inventory_stock",
+      "compute_restock_plan",
+      "record_supplier_quote",
+      "compare_supplier_quotes",
+      "approve_purchase_order",
+      "get_purchase_order_status"
+    ]
+  }
+}
