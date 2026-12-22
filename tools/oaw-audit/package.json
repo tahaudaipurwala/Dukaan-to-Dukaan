@@ -1,0 +1,10 @@
+{
+  "name": "oaw-audit",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI auditor for Open Agentic Web (nsdeploy-link/v1) static bundles: manifests, JSON Schemas, cross-origin bridges, CSP, and framing headers.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.0.0" },
+  "bin": { "oaw-audit": "./bin/oaw-audit.mjs" },
+  "keywords": ["open-agentic-web", "nsdeploy", "audit", "csp", "security", "agentify-website"]
+}

@@ -36,8 +36,47 @@ function buildDiscoveryPaths(network) {
   ];
 }
 
-function buildHeadersTxt({ network, isSupplier, retailerOrigin }) {
+function buildPageCsp({ isSupplier, alphaOrigin, betaOrigin }) {
+  const connectSources = ["'self'", "https://api.otari.ai", "https://eu.api.otari.ai"];
+  const frameSources = ["'self'"];
+  if (!isSupplier) {
+    connectSources.push(alphaOrigin, betaOrigin);
+    frameSources.push(alphaOrigin, betaOrigin);
+  }
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    `connect-src ${connectSources.join(" ")}`,
+    `frame-src ${frameSources.join(" ")}`,
+    "frame-ancestors 'none'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+function buildBridgeCsp(retailerOrigin) {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    `frame-ancestors 'self' ${retailerOrigin}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+function buildHeadersTxt({ network, isSupplier, retailerOrigin, alphaOrigin, betaOrigin }) {
+  const pageCsp = buildPageCsp({ isSupplier, alphaOrigin, betaOrigin });
   const lines = [];
+
   for (const route of buildDiscoveryPaths(network)) {
     lines.push(route);
     lines.push("  Content-Type: application/json; charset=utf-8");
@@ -45,9 +84,17 @@ function buildHeadersTxt({ network, isSupplier, retailerOrigin }) {
     lines.push("  Cache-Control: public, max-age=60");
     lines.push("");
   }
+
+  for (const pageRoute of ["/", "/index.html"]) {
+    lines.push(pageRoute);
+    lines.push(`  Content-Security-Policy: ${pageCsp}`);
+    lines.push("  X-Frame-Options: DENY");
+    lines.push("");
+  }
+
   if (isSupplier) {
     lines.push("/bridge/action-bridge.html");
-    lines.push(`  Content-Security-Policy: frame-ancestors 'self' ${retailerOrigin}`);
+    lines.push(`  Content-Security-Policy: ${buildBridgeCsp(retailerOrigin)}`);
     lines.push("  Cache-Control: public, max-age=60");
     lines.push("");
     lines.push("/bridge/agent-manifest.json");
@@ -55,25 +102,21 @@ function buildHeadersTxt({ network, isSupplier, retailerOrigin }) {
     lines.push("  Access-Control-Allow-Origin: *");
     lines.push("  Cache-Control: public, max-age=60");
     lines.push("");
-  } else {
-    lines.push("/");
-    lines.push("  Content-Security-Policy: frame-ancestors 'none'");
-    lines.push("  X-Frame-Options: DENY");
-    lines.push("");
-    lines.push("/index.html");
-    lines.push("  Content-Security-Policy: frame-ancestors 'none'");
-    lines.push("  X-Frame-Options: DENY");
-    lines.push("");
   }
+
   lines.push("/*");
   lines.push("  X-Content-Type-Options: nosniff");
   lines.push("  Referrer-Policy: strict-origin-when-cross-origin");
+  lines.push("  Permissions-Policy: camera=(), microphone=(), geolocation=()");
   lines.push("");
+
   return lines.join("\n");
 }
 
-function buildVercelJson({ network, isSupplier, retailerOrigin }) {
+function buildVercelJson({ network, isSupplier, retailerOrigin, alphaOrigin, betaOrigin }) {
+  const pageCsp = buildPageCsp({ isSupplier, alphaOrigin, betaOrigin });
   const headers = [];
+
   for (const route of buildDiscoveryPaths(network)) {
     headers.push({
       source: route,
@@ -84,11 +127,22 @@ function buildVercelJson({ network, isSupplier, retailerOrigin }) {
       ],
     });
   }
+
+  for (const pageRoute of ["/", "/index.html"]) {
+    headers.push({
+      source: pageRoute,
+      headers: [
+        { key: "Content-Security-Policy", value: pageCsp },
+        { key: "X-Frame-Options", value: "DENY" },
+      ],
+    });
+  }
+
   if (isSupplier) {
     headers.push({
       source: "/bridge/action-bridge.html",
       headers: [
-        { key: "Content-Security-Policy", value: `frame-ancestors 'self' ${retailerOrigin}` },
+        { key: "Content-Security-Policy", value: buildBridgeCsp(retailerOrigin) },
         { key: "Cache-Control", value: "public, max-age=60" },
       ],
     });
@@ -100,24 +154,17 @@ function buildVercelJson({ network, isSupplier, retailerOrigin }) {
         { key: "Cache-Control", value: "public, max-age=60" },
       ],
     });
-  } else {
-    for (const route of ["/", "/index.html"]) {
-      headers.push({
-        source: route,
-        headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
-          { key: "X-Frame-Options", value: "DENY" },
-        ],
-      });
-    }
   }
+
   headers.push({
     source: "/(.*)",
     headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
     ],
   });
+
   return JSON.stringify({ headers }, null, 2) + "\n";
 }
 
@@ -155,8 +202,9 @@ async function main() {
   ];
 
   for (const node of nodes) {
-    const headersTxt = buildHeadersTxt({ network: node.network, isSupplier: node.isSupplier, retailerOrigin: retailer });
-    const vercelJson = buildVercelJson({ network: node.network, isSupplier: node.isSupplier, retailerOrigin: retailer });
+    const opts = { network: node.network, isSupplier: node.isSupplier, retailerOrigin: retailer, alphaOrigin: alpha, betaOrigin: beta };
+    const headersTxt = buildHeadersTxt(opts);
+    const vercelJson = buildVercelJson(opts);
 
     await mkdir(node.deployDir, { recursive: true });
     await writeFile(path.join(node.deployDir, "_headers"), headersTxt, "utf8");
@@ -168,12 +216,9 @@ async function main() {
       await writeFile(path.join(node.distDir, "vercel.json"), vercelJson, "utf8");
       console.log(`COPY  ${path.relative(repoRoot, node.distDir)}/_headers & vercel.json`);
     } else {
-      console.warn(`SKIP  ${path.relative(repoRoot, node.distDir)} (build output missing — run agent builds first)`);
+      console.warn(`SKIP  ${path.relative(repoRoot, node.distDir)} (build output missing)`);
     }
   }
-
-  console.log("\nNote: deploy each folder as its own separate static project (three distinct hostnames).");
-  console.log("Do not add a blanket SPA rewrite that swallows /.well-known/* or /*.json.");
 }
 
 main().catch((err) => { console.error(`ERROR: ${err.message}`); process.exit(1); });
