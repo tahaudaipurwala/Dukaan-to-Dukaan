@@ -4,6 +4,7 @@
 // reservation requires the supplier's own page/window (Phase 4b).
 
 import type { SupplierProfileId, SupplierSku } from '@dukaan/commerce-domain';
+import { toRetailerInput } from './retailer-input.js';
 import { computeCatalogueSummary, filterCatalogue } from '../catalogue/index.js';
 import { generateQuoteForWholesaler, processCounterOfferForWholesaler } from '../quotes/index.js';
 import { resolveSupplierProfile } from '../profiles/index.js';
@@ -102,6 +103,7 @@ export function previewBulkQuote(args: {
     profileId: profile.supplierId,
     displayName: profile.businessName,
     quote: result.value,
+      retailerInput: toRetailerInput(result.value, args.deliveryMode ?? 'delivery'),
   };
 }
 
@@ -159,6 +161,7 @@ export function previewCounterOffer(args: {
     profileId: profile.supplierId,
     displayName: profile.businessName,
     quote: quote,
-    counterOfferResult: coRes.value,
+    retailerInput: toRetailerInput(coRes.value.updatedQuote, args.deliveryMode ?? 'delivery'),
+      counterOfferResult: coRes.value,
   };
 }
