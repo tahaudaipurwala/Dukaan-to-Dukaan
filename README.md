@@ -50,10 +50,10 @@ Every node runs as an independent static HTTPS origin on Netlify with strict per
 
 ## Showcase
 
-| Hero Topology | Consent & Live Quotes | Write Window & Receipt |
+| Kirana Retailer Hub | Wholesaler Alpha | Wholesaler Beta |
 | :---: | :---: | :---: |
-| Kirana Hub 3D topology, live Netlify origins, and KPI strip | Consent gate &rarr; Allow &rarr; Alpha vs. Beta comparison | Supplier-origin `reserve_order` popup + SHA-256 digest |
-| `showcase/01-hero-topology.gif` *(pending &lt;10 MB capture)* | `showcase/02-consent-and-quote.gif` *(pending &lt;10 MB capture)* | `showcase/03-write-window-reserve.gif` *(pending &lt;10 MB capture)* |
+| <img src="showcase/01-hero-topology.png" alt="Kirana Retailer Hub live deployment" width="100%" /> | <img src="showcase/02-consent-and-quote.png" alt="Wholesaler Alpha live deployment" width="100%" /> | <img src="showcase/03-write-window-reserve.png" alt="Wholesaler Beta live deployment" width="100%" /> |
+| Three-origin procurement hub, live topology &amp; BYOK assistant | Standard bulk supplier (`36-48h`, deeper tiers, `reserve_order` window) | Express supplier (`6-10h`, live IndexedDB stock &amp; SHA-256 receipts) |
 
 ---
 
