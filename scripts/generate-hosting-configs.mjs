@@ -88,7 +88,7 @@ function buildHeadersTxt({ network, isSupplier, retailerOrigin, alphaOrigin, bet
   for (const pageRoute of ["/", "/index.html"]) {
     lines.push(pageRoute);
     lines.push(`  Content-Security-Policy: ${pageCsp}`);
-    lines.push("  X-Frame-Options: DENY");
+    if (!isSupplier) lines.push("  X-Frame-Options: DENY");
     lines.push("");
   }
 
@@ -102,7 +102,33 @@ function buildHeadersTxt({ network, isSupplier, retailerOrigin, alphaOrigin, bet
     lines.push("  Access-Control-Allow-Origin: *");
     lines.push("  Cache-Control: public, max-age=60");
     lines.push("");
+    lines.push("/bridge/bridge-actions.js");
+    lines.push("  Content-Type: text/javascript; charset=utf-8");
+    lines.push("  Access-Control-Allow-Origin: *");
+    lines.push("  Cache-Control: public, max-age=60");
+    lines.push("");
+    lines.push("/bridge/write-window.js");
+    lines.push("  Content-Type: text/javascript; charset=utf-8");
+    lines.push("  Access-Control-Allow-Origin: *");
+    lines.push("  Cache-Control: public, max-age=60");
+    lines.push("");
+    lines.push("/bridge/write-window.css");
+    lines.push("  Content-Type: text/css; charset=utf-8");
+    lines.push("  Access-Control-Allow-Origin: *");
+    lines.push("  Cache-Control: public, max-age=60");
+    lines.push("");
+    lines.push("/bridge-core.js");
+    lines.push("  Content-Type: text/javascript; charset=utf-8");
+    lines.push("  Access-Control-Allow-Origin: *");
+    lines.push("  Cache-Control: public, max-age=60");
+    lines.push("");
   }
+
+  lines.push("/runtime/action-bridge.js");
+  lines.push("  Content-Type: text/javascript; charset=utf-8");
+  lines.push("  Access-Control-Allow-Origin: *");
+  lines.push("  Cache-Control: public, max-age=60");
+  lines.push("");
 
   lines.push("/*");
   lines.push("  X-Content-Type-Options: nosniff");
@@ -129,12 +155,11 @@ function buildVercelJson({ network, isSupplier, retailerOrigin, alphaOrigin, bet
   }
 
   for (const pageRoute of ["/", "/index.html"]) {
+    const pageHeaders = [{ key: "Content-Security-Policy", value: pageCsp }];
+    if (!isSupplier) pageHeaders.push({ key: "X-Frame-Options", value: "DENY" });
     headers.push({
       source: pageRoute,
-      headers: [
-        { key: "Content-Security-Policy", value: pageCsp },
-        { key: "X-Frame-Options", value: "DENY" },
-      ],
+      headers: pageHeaders,
     });
   }
 
@@ -154,7 +179,48 @@ function buildVercelJson({ network, isSupplier, retailerOrigin, alphaOrigin, bet
         { key: "Cache-Control", value: "public, max-age=60" },
       ],
     });
+    headers.push({
+      source: "/bridge/bridge-actions.js",
+      headers: [
+        { key: "Content-Type", value: "text/javascript; charset=utf-8" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "Cache-Control", value: "public, max-age=60" },
+      ],
+    });
+    headers.push({
+      source: "/bridge/write-window.js",
+      headers: [
+        { key: "Content-Type", value: "text/javascript; charset=utf-8" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "Cache-Control", value: "public, max-age=60" },
+      ],
+    });
+    headers.push({
+      source: "/bridge/write-window.css",
+      headers: [
+        { key: "Content-Type", value: "text/css; charset=utf-8" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "Cache-Control", value: "public, max-age=60" },
+      ],
+    });
+    headers.push({
+      source: "/bridge-core.js",
+      headers: [
+        { key: "Content-Type", value: "text/javascript; charset=utf-8" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "Cache-Control", value: "public, max-age=60" },
+      ],
+    });
   }
+
+  headers.push({
+    source: "/runtime/action-bridge.js",
+    headers: [
+      { key: "Content-Type", value: "text/javascript; charset=utf-8" },
+      { key: "Access-Control-Allow-Origin", value: "*" },
+      { key: "Cache-Control", value: "public, max-age=60" },
+    ],
+  });
 
   headers.push({
     source: "/(.*)",

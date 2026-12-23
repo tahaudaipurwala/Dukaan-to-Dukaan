@@ -47,6 +47,10 @@ async function main() {
   const alpha = validateOrigin("alpha", args.alpha);
   const beta = validateOrigin("beta", args.beta);
 
+  const retailerHost = new URL(retailer).host;
+  const alphaHost = new URL(alpha).host;
+  const betaHost = new URL(beta).host;
+
   const hosts = new Set([new URL(retailer).hostname, new URL(alpha).hostname, new URL(beta).hostname]);
   if (hosts.size !== 3) throw new Error("All 3 HTTPS origins must use distinct hostnames for cookie isolation.");
 
@@ -90,6 +94,49 @@ async function main() {
   // If you want each supplier to report its own HTTPS origin in the manifest, add patchFile calls here
   // (wholesaler_alpha.agent-manifest.json / wholesaler_beta.agent-manifest.json), but note that
   // supplierOrigin is only used for display in the demo. Not required for cross-origin conformance.
+
+  // Wholesaler bridge fallback requesterOrigin + LocalActionWorkbench defaults
+  await patchFile(
+    "apps/wholesaler/src/agent/bridge-core-entry.ts",
+    [["http://127.0.0.1:4173", retailer]],
+    args.write
+  );
+  await patchFile(
+    "apps/wholesaler/src/components/LocalActionWorkbench.tsx",
+    [["http://127.0.0.1:4173", retailer]],
+    args.write
+  );
+
+  // UI mesh & fallback host labels
+  await patchFile(
+    "apps/retail-shop/src/App.tsx",
+    [
+      ["'localhost:4174'", `'${alphaHost}'`],
+      ["'[::1]:4175'", `'${betaHost}'`],
+    ],
+    args.write
+  );
+  for (const spatialRel of [
+    "apps/retail-shop/src/spatial/initSpatial.ts",
+    "apps/wholesaler/src/spatial/initSpatial.ts",
+  ]) {
+    await patchFile(
+      spatialRel,
+      [
+        ["'127.0.0.1:4173'", `'${retailerHost}'`],
+        ["'Peer Beta: [::1]:4175'", `'Peer Beta: ${betaHost}'`],
+        ["'Peer Alpha: localhost:4174'", `'Peer Alpha: ${alphaHost}'`],
+      ],
+      args.write
+    );
+  }
+
+  // Root audit:oaw caller allowlist flags
+  await patchFile(
+    "package.json",
+    [["--caller http://127.0.0.1:4173", `--caller ${retailer}`]],
+    args.write
+  );
 
   if (!args.write) {
     console.log("\nDry run complete. Re-run with --write, then run npm run agent:build && npm run agent:build:retail-shop && npm run verify:phase6.");

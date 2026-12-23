@@ -248,6 +248,8 @@ export async function previewLiveReservation(
 
   const existing = lookupReceiptByIdempotencyKey(state, idempotencyKey);
   if (existing) {
+    const replayStatus: SupplierQuote['availabilityStatus'] =
+      state.activeQuotesById[existing.quoteId]?.availabilityStatus ?? 'complete';
     return {
       ok: true as const,
       idempotentReplay: true as const,
@@ -260,7 +262,7 @@ export async function previewLiveReservation(
         totalAmount: existing.totalAmount,
         totalFormatted: formatINR(existing.totalAmount),
         deliveryLabel: existing.deliveryLabel,
-        availabilityStatus: 'complete' as const,
+        availabilityStatus: replayStatus,
         receiptDigestSha256: existing.receiptDigestSha256,
       },
     };
@@ -392,6 +394,8 @@ export async function commitLiveReservation(
   const outcome = await mutateWholesalerStateAtomic(profile, nowIso, async (current: WholesalerPersistedRecord): Promise<{ readonly nextState: WholesalerPersistedRecord; readonly result: BridgeCommitResult }> => {
     const existing = lookupReceiptByIdempotencyKey(current, key);
     if (existing) {
+      const replayStatus: SupplierQuote['availabilityStatus'] =
+        current.activeQuotesById[existing.quoteId]?.availabilityStatus ?? 'complete';
       return {
         nextState: current,
         result: {
@@ -404,7 +408,7 @@ export async function commitLiveReservation(
             totalAmount: existing.totalAmount,
             totalFormatted: formatINR(existing.totalAmount),
             deliveryLabel: existing.deliveryLabel,
-            availabilityStatus: 'complete' as const,
+            availabilityStatus: replayStatus,
             receiptDigestSha256: existing.receiptDigestSha256,
             lineCount: existing.lines.length,
           },
