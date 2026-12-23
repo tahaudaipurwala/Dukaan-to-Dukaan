@@ -2,6 +2,8 @@
 
 # Dukaan-to-Dukaan
 
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=18&duration=2600&pause=1400&color=38BDF8&center=true&vCenter=true&width=880&height=42&lines=Zero-Backend+3-Origin+B2B+Procurement;Cookie-Isolated+BYOK+Agent+Networks;Integer-Paise+Quotes+%26+Deterministic+Ranking;Human-Confirmed+SHA-256+Reservations" alt="Dukaan-to-Dukaan value propositions" />
+
 **Three-origin B2B procurement on the open agentic web — zero backend servers, strict BYOK cookie isolation, deterministic integer-paise pricing, and human-confirmed cross-origin order reservations.**
 
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.x-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
@@ -17,13 +19,21 @@
 
 </div>
 
+<p align="center">
+  <img src="showcase/architecture-flow.svg" alt="Dukaan-to-Dukaan Live System Architecture" width="100%" />
+</p>
+
 ---
 
 ## Live Production Deployment
 
-> **Status:** Phase 11 (HTTPS deploy) is pending. When the three URLs are live, replace this block. Until then, use the Local Setup section below.
+Every node runs as an independent static HTTPS origin on Netlify with strict per-route CSP, CORS, and framing rules (live audit: **105/105 passed**).
 
-<!-- FILL AFTER PHASE 11 DEPLOY -->
+| Node | Live HTTPS URL | Network Endpoint | Cross-Origin Bridge Scope |
+| :--- | :--- | :--- | :--- |
+| **Kirana Retailer Hub** | [d2d-kirana-hub.netlify.app](https://d2d-kirana-hub.netlify.app) | `/kirana_retailer` | None (private store inventory never shared) |
+| **Wholesaler Alpha** | [d2d-wholesaler-alpha.netlify.app](https://d2d-wholesaler-alpha.netlify.app) | `/wholesaler_alpha` | Read/quote/counter-offer preview + human-confirmed `reserve_order` window |
+| **Wholesaler Beta** | [d2d-wholesaler-beta.netlify.app](https://d2d-wholesaler-beta.netlify.app) | `/wholesaler_beta` | Read/quote/counter-offer preview + human-confirmed `reserve_order` window |
 <!--
 | Node | Live HTTPS URL | Network Endpoint | Cross-Origin Bridge Scope |
 | :--- | :--- | :--- | :--- |
@@ -40,21 +50,10 @@
 
 ## Showcase
 
-> Add recorded GIFs here once you capture them. The `showcase/` folder ships with a `.gitkeep` so GitHub keeps the directory.
-
-| Slot | What to capture | Suggested filename |
-| :--- | :--- | :--- |
-| Hero topology | Kirana Hub hero + 3D isometric origin diagram + KPI strip | `showcase/01-hero-topology.gif` |
-| Consent gate | Browser consent card → Allow → both supplier quotes appear in table | `showcase/02-consent-and-quote.gif` |
-| Approval dialog | PO approval card + browser confirmation + SHA-256 receipt | `showcase/03-po-approval.gif` |
-
-<!--
-After saving GIFs into showcase/, uncomment below:
-
-![Three-origin topology](showcase/01-hero-topology.gif)
-![Consent gate and live quote comparison](showcase/02-consent-and-quote.gif)
-![Human-confirmed PO approval](showcase/03-po-approval.gif)
--->
+| Hero Topology | Consent & Live Quotes | Write Window & Receipt |
+| :---: | :---: | :---: |
+| Kirana Hub 3D topology, live Netlify origins, and KPI strip | Consent gate &rarr; Allow &rarr; Alpha vs. Beta comparison | Supplier-origin `reserve_order` popup + SHA-256 digest |
+| `showcase/01-hero-topology.gif` *(pending &lt;10 MB capture)* | `showcase/02-consent-and-quote.gif` *(pending &lt;10 MB capture)* | `showcase/03-write-window-reserve.gif` *(pending &lt;10 MB capture)* |
 
 ---
 
