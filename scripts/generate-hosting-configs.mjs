@@ -37,7 +37,7 @@ function buildDiscoveryPaths(network) {
 }
 
 function buildPageCsp({ isSupplier, alphaOrigin, betaOrigin }) {
-  const connectSources = ["'self'", "https://api.otari.ai", "https://eu.api.otari.ai"];
+  const connectSources = ["'self'", "https://api.otari.ai", "https://eu.api.otari.ai", "https://api.groq.com"];
   const frameSources = ["'self'"];
   if (!isSupplier) {
     connectSources.push(alphaOrigin, betaOrigin);
