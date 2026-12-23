@@ -407,8 +407,8 @@ export function App() {
             <Tilt3DCard className="mesh-3d-card" maxTiltDeg={6}>
               <NetworkMeshSvg
                 retailerHost={formatHost(window.location.origin)}
-                alphaHost={alphaInfo ? formatHost(alphaInfo.pageUrl) : 'localhost:4174'}
-                betaHost={betaInfo ? formatHost(betaInfo.pageUrl) : '[::1]:4175'}
+                alphaHost={alphaInfo ? formatHost(alphaInfo.pageUrl) : 'd2d-wholesaler-alpha.netlify.app'}
+                betaHost={betaInfo ? formatHost(betaInfo.pageUrl) : 'd2d-wholesaler-beta.netlify.app'}
                 stateVersion={state.stateVersion}
                 quotesCount={quotes.length}
               />

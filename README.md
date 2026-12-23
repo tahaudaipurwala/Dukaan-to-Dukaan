@@ -10,9 +10,9 @@ Every node runs on its own distinct hostname so BYOK LLM API-key cookies remain 
 
 | Node | Local Origin | Network URL | Cross-Origin Bridge |
 | :--- | :--- | :--- | :--- |
-| Kirana Retailer Hub | `http://127.0.0.1:4173` | `http://127.0.0.1:4173/kirana_retailer` | None (private stock never shared) |
-| Wholesaler Alpha | `http://localhost:4174` | `http://localhost:4174/wholesaler_alpha` | Read/quote/counter-offer preview for Kirana |
-| Wholesaler Beta | `http://[::1]:4175` | `http://[::1]:4175/wholesaler_beta` | Read/quote/counter-offer preview for Kirana |
+| Kirana Retailer Hub | `https://d2d-kirana-hub.netlify.app` | `https://d2d-kirana-hub.netlify.app/kirana_retailer` | None (private stock never shared) |
+| Wholesaler Alpha | `https://d2d-wholesaler-alpha.netlify.app` | `https://d2d-wholesaler-alpha.netlify.app/wholesaler_alpha` | Read/quote preview + human-confirmed `reserve_order` window for Kirana |
+| Wholesaler Beta | `https://d2d-wholesaler-beta.netlify.app` | `https://d2d-wholesaler-beta.netlify.app/wholesaler_beta` | Read/quote preview + human-confirmed `reserve_order` window for Kirana |
 
 Default LLM router: `https://api.otari.ai/api/v1` with `alibaba/qwen3.8-flash` (EU keys auto-route via the unmodified upstream browser runtime).
 

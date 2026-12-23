@@ -627,7 +627,7 @@ function installWholesalerMiniMesh(meta: OriginMeta): void {
     card.appendChild(el('span', 'ws-meta-label', 'Live 3-Origin Mesh'));
 
     const row = el('div', 'ws-mini-mesh-row');
-    row.appendChild(el('span', '', '127.0.0.1:4173'));
+    row.appendChild(el('span', '', 'd2d-kirana-hub.netlify.app'));
     const link = el('div', 'ws-mini-link');
     link.style.flex = '1 1 auto';
     link.appendChild(el('span', 'ws-mini-pipe'));
@@ -635,7 +635,7 @@ function installWholesalerMiniMesh(meta: OriginMeta): void {
     row.appendChild(el('span', '', window.location.host));
 
     const peerRow = el('div', 'ws-mini-mesh-row');
-    const peerLabel = meta.key === 'SUPPLIER_ALPHA' ? 'Peer Beta: [::1]:4175' : 'Peer Alpha: localhost:4174';
+    const peerLabel = meta.key === 'SUPPLIER_ALPHA' ? 'Peer Beta: d2d-wholesaler-beta.netlify.app' : 'Peer Alpha: d2d-wholesaler-alpha.netlify.app';
     const latBadge = el('span', 'd2d-badge d2d-badge-ok', 'PROBING');
     peerRow.appendChild(el('span', '', peerLabel));
     peerRow.appendChild(latBadge);

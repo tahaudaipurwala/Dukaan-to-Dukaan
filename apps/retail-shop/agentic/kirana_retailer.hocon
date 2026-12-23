@@ -11,8 +11,8 @@
     "max_steps": 12,
     "cruse": { "version": 1 },
     "link_labels": {
-        "http://localhost:4174/wholesaler_alpha": "Wholesaler Alpha",
-        "http://[::1]:4175/wholesaler_beta": "Wholesaler Beta"
+        "https://d2d-wholesaler-alpha.netlify.app/wholesaler_alpha": "Wholesaler Alpha",
+        "https://d2d-wholesaler-beta.netlify.app/wholesaler_beta": "Wholesaler Beta"
     },
     "commondefs": {
         "replacement_strings": {
@@ -61,8 +61,8 @@ How to work:
                 "website_compare_supplier_quotes",
                 "website_approve_purchase_order",
                 "website_get_purchase_order_status",
-                "http://localhost:4174/wholesaler_alpha",
-                "http://[::1]:4175/wholesaler_beta"
+                "https://d2d-wholesaler-alpha.netlify.app/wholesaler_alpha",
+                "https://d2d-wholesaler-beta.netlify.app/wholesaler_beta"
             ]
         }
     ]

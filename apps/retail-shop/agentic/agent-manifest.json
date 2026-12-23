@@ -23,8 +23,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://localhost:4174",
-    "http://[::1]:4175"
+    "https://d2d-wholesaler-alpha.netlify.app",
+    "https://d2d-wholesaler-beta.netlify.app"
   ],
   "peer_policy": {
     "mode": "closed",

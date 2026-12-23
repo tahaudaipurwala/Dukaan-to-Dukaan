@@ -76,14 +76,14 @@ export const SUPPLIER_DIRECTORY = [
   {
     id: "alpha" as const,
     name: "Wholesaler Alpha",
-    pageUrl: "http://localhost:4174/",
-    networkUrl: "http://localhost:4174/wholesaler_alpha",
+    pageUrl: "https://d2d-wholesaler-alpha.netlify.app/",
+    networkUrl: "https://d2d-wholesaler-alpha.netlify.app/wholesaler_alpha",
   },
   {
     id: "beta" as const,
     name: "Wholesaler Beta",
-    pageUrl: "http://[::1]:4175/",
-    networkUrl: "http://[::1]:4175/wholesaler_beta",
+    pageUrl: "https://d2d-wholesaler-beta.netlify.app/",
+    networkUrl: "https://d2d-wholesaler-beta.netlify.app/wholesaler_beta",
   },
 ];
 

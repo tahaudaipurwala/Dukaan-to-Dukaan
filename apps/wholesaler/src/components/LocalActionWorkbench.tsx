@@ -49,7 +49,7 @@ export function LocalActionWorkbench({
   onReserve,
 }: LocalActionWorkbenchProps) {
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('quote');
-  const [requesterOrigin, setRequesterOrigin] = useState('http://127.0.0.1:4173');
+  const [requesterOrigin, setRequesterOrigin] = useState('https://d2d-kirana-hub.netlify.app');
   const [lines, setLines] = useState<DraftLine[]>(makeLowStockPreset);
   const [selectedQuoteId, setSelectedQuoteId] = useState('');
   const [extraDiscountText, setExtraDiscountText] = useState('3');
@@ -248,7 +248,7 @@ export function LocalActionWorkbench({
             className="ws-input mono"
             value={requesterOrigin}
             onChange={(e) => setRequesterOrigin(e.target.value)}
-            placeholder="http://127.0.0.1:4173"
+            placeholder="https://d2d-kirana-hub.netlify.app"
           />
         </label>
 

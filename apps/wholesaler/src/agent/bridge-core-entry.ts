@@ -53,10 +53,10 @@ function sanitizeCallerOrigin(callerOrigin?: string): string {
     try {
       return new URL(callerOrigin).origin;
     } catch {
-      return 'http://127.0.0.1:4173';
+      return 'https://d2d-kirana-hub.netlify.app';
     }
   }
-  return 'http://127.0.0.1:4173';
+  return 'https://d2d-kirana-hub.netlify.app';
 }
 
 function makeBridgeIdempotencyKey(): string {
@@ -148,7 +148,7 @@ export function previewBulkQuote(args: {
     state,
     {
       requestId: `REQ-BRIDGE-${Date.now()}`,
-      requesterOrigin: 'http://127.0.0.1:4173',
+      requesterOrigin: 'https://d2d-kirana-hub.netlify.app',
       lines: args.items,
     },
     { nowIso: new Date().toISOString(), source: 'agent-action' },
@@ -184,7 +184,7 @@ export function previewCounterOffer(args: {
     state,
     {
       requestId: `REQ-BRIDGE-CO-${Date.now()}`,
-      requesterOrigin: 'http://127.0.0.1:4173',
+      requesterOrigin: 'https://d2d-kirana-hub.netlify.app',
       lines: args.items,
     },
     { nowIso: new Date().toISOString(), source: 'agent-action' },
@@ -207,7 +207,7 @@ export function previewCounterOffer(args: {
     },
     {
       nowIso: new Date().toISOString(),
-      requesterOrigin: 'http://127.0.0.1:4173',
+      requesterOrigin: 'https://d2d-kirana-hub.netlify.app',
       source: 'agent-action',
     },
   );

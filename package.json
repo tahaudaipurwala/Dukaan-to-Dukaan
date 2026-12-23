@@ -34,7 +34,7 @@
     "release:audit": "npm run verify:phase6 && node scripts/pre-submit-audit.mjs",
     "release:audit:strict": "npm run verify:phase6 && node scripts/pre-submit-audit.mjs --strict",
     "hosting:configs": "node scripts/generate-hosting-configs.mjs",
-    "audit:oaw": "node tools/oaw-audit/bin/oaw-audit.mjs --dir apps/retail-shop/dist --expect-no-bridge && node tools/oaw-audit/bin/oaw-audit.mjs --dir apps/wholesaler/dist/alpha --caller http://127.0.0.1:4173 && node tools/oaw-audit/bin/oaw-audit.mjs --dir apps/wholesaler/dist/beta --caller http://127.0.0.1:4173",
+    "audit:oaw": "node tools/oaw-audit/bin/oaw-audit.mjs --dir apps/retail-shop/dist --expect-no-bridge && node tools/oaw-audit/bin/oaw-audit.mjs --dir apps/wholesaler/dist/alpha --caller https://d2d-kirana-hub.netlify.app && node tools/oaw-audit/bin/oaw-audit.mjs --dir apps/wholesaler/dist/beta --caller https://d2d-kirana-hub.netlify.app",
     "health:all": "node scripts/health-check-all.mjs"
   },
   "devDependencies": {

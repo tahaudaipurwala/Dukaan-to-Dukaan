@@ -10,7 +10,7 @@ import {
 import { WriteWindow } from "./write-window.js";
 
 class WholesalerBridgeActions {
-  static CALLERS = ["http://127.0.0.1:4173"];
+  static CALLERS = ["https://d2d-kirana-hub.netlify.app"];
 
   static skuProperty() {
     const ids = getCatalogIds();

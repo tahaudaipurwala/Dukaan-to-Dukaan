@@ -129,10 +129,10 @@ Protocol identifiers: nsdeploy-link/v1, nsdeploy-agent-mcp/v1, .well-known/nsdep
 Default router & model: https://api.otari.ai/api/v1 with alibaba/qwen3.8-flash
 Devpost rules deadline: January 11, 2027 at 16:00 UTC (8:00 AM PST / 9:30 PM IST) — verified from https://cognizant-agenticweb.devpost.com/rules
 
-### Origin Topology & Cookie Isolation (local demo)
-- Retail Kirana Hub: http://127.0.0.1:4173 — network http://127.0.0.1:4173/kirana_retailer — allowed_peers: [http://localhost:4174, http://[::1]:4175] — bridge: none (private inventory not shared)
-- Wholesaler Alpha: http://localhost:4174 — network http://localhost:4174/wholesaler_alpha — allowed_peers: [] — bridge: read/quote preview + human-confirmed reserve_order window for http://127.0.0.1:4173
-- Wholesaler Beta: http://[::1]:4175 — network http://[::1]:4175/wholesaler_beta — allowed_peers: [] — bridge: read/quote preview + human-confirmed reserve_order window for http://127.0.0.1:4173
+### Origin Topology & Cookie Isolation (production HTTPS on Netlify)
+- Retail Kirana Hub: https://d2d-kirana-hub.netlify.app — network https://d2d-kirana-hub.netlify.app/kirana_retailer — allowed_peers: [https://d2d-wholesaler-alpha.netlify.app, https://d2d-wholesaler-beta.netlify.app] — bridge: none (private inventory not shared)
+- Wholesaler Alpha: https://d2d-wholesaler-alpha.netlify.app — network https://d2d-wholesaler-alpha.netlify.app/wholesaler_alpha — allowed_peers: [] — bridge: read/quote preview + human-confirmed reserve_order window for https://d2d-kirana-hub.netlify.app
+- Wholesaler Beta: https://d2d-wholesaler-beta.netlify.app — network https://d2d-wholesaler-beta.netlify.app/wholesaler_beta — allowed_peers: [] — bridge: read/quote preview + human-confirmed reserve_order window for https://d2d-kirana-hub.netlify.app
 Three distinct hostnames are mandatory because BYOK cookies are scoped per hostname across ports. Production must use three distinct HTTPS origins.
 
 ### Action & Effect Scope
