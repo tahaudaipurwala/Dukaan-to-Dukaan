@@ -6,7 +6,10 @@
       "front_man": "wholesaler_alpha_assistant",
       "hocon": "./wholesaler_alpha.network.json",
       "description": "Ask about wholesale catalogue stock, bulk pricing tiers, quotations, 1-round counter-offers, and demo stock reservations.",
-      "tags": ["agentified-website", "b2b-wholesale"],
+      "tags": [
+        "agentified-website",
+        "b2b-wholesale"
+      ],
       "sample_queries": [
         "What SKUs are currently in stock and what bulk discount tiers apply?",
         "Check availability for 30 units of oil and 20 units of rice.",
@@ -33,19 +36,26 @@
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
-  "theme": { "primary": "#0f766e" },
+  "theme": {
+    "primary": "#10B981"
+  },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
         "network": "wholesaler_alpha",
         "front_man": "wholesaler_alpha_assistant",
-        "aliases": ["wholesaler_alpha", "wholesaler_alpha_assistant"],
+        "aliases": [
+          "wholesaler_alpha",
+          "wholesaler_alpha_assistant"
+        ],
         "url": "wholesaler_alpha"
       }
     ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",

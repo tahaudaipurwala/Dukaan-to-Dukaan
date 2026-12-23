@@ -16,11 +16,25 @@ export function getActiveWholesalerConfig(): ActiveWholesalerConfig {
   const envOrigin = import.meta.env.VITE_SUPPLIER_ORIGIN;
 
   const profileId = parseSupplierProfileId(envProfile);
-  const originOverride = envOrigin && envOrigin.trim().length > 0 ? envOrigin : undefined;
+  const browserOrigin =
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    (window.location.origin.startsWith('http://') || window.location.origin.startsWith('https://'))
+      ? window.location.origin
+      : undefined;
+
+  const originOverride =
+    envOrigin && envOrigin.trim().length > 0 ? envOrigin : browserOrigin;
   const profile = resolveSupplierProfile(profileId, originOverride);
+  const baseDesc = PROFILE_DESCRIPTORS[profileId];
+  const networkName = profileId === 'SUPPLIER_BETA' ? 'wholesaler_beta' : 'wholesaler_alpha';
 
   return {
     profile,
-    descriptor: PROFILE_DESCRIPTORS[profileId],
+    descriptor: {
+      ...baseDesc,
+      networkName,
+      manifestPath: '/agent-manifest.json',
+    },
   };
 }

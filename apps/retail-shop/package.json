@@ -10,6 +10,8 @@
     "test": "tsc -p tsconfig.tests.json && node --test dist/tests/tests/retailer.test.js"
   },
   "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

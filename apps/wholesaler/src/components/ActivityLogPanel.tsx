@@ -1,70 +1,72 @@
 import type { WholesalerActivityEntry } from '../types/wholesaler.js';
+import { Icon } from './Icons.js';
 
 interface ActivityLogPanelProps {
   readonly entries: readonly WholesalerActivityEntry[];
 }
 
-function badgeClassForCategory(category: WholesalerActivityEntry['category']): string {
+function badgeClass(category: WholesalerActivityEntry['category']): string {
   switch (category) {
     case 'reservation':
-      return 'badge badge-emerald';
+      return 'd2d-badge d2d-badge-ok';
     case 'quote':
-      return 'badge badge-amber';
+      return 'd2d-badge d2d-badge-brand';
     case 'counter_offer':
-      return 'badge badge-neutral';
+      return 'd2d-badge d2d-badge-warn';
     case 'error':
-      return 'badge badge-danger';
+      return 'd2d-badge d2d-badge-danger';
     default:
-      return 'badge badge-muted';
+      return 'd2d-badge d2d-badge-neutral';
   }
 }
 
 export function ActivityLogPanel({ entries }: ActivityLogPanelProps) {
   return (
-    <section className="panel" aria-labelledby="activity-heading">
-      <div className="panel-header">
+    <article className="d2d-card" aria-labelledby="activity-heading">
+      <div className="ws-kpi-head" style={{ marginBottom: 16 }}>
         <div>
-          <h2 id="activity-heading">Incoming Business Activity</h2>
-          <p className="panel-subtitle">
-            Chronological log of real actions processed against this supplier origin. Zero
-            synthetic feed items.
+          <h2 id="activity-heading" style={{ fontSize: '1.25rem' }}>Incoming Business Activity</h2>
+          <p className="ws-section-desc" style={{ fontSize: '0.84rem' }}>
+            Chronological log of real actions processed against this supplier origin.
           </p>
         </div>
-        <span className="badge badge-neutral tabular">{entries.length} event(s)</span>
+        <span className="d2d-badge d2d-badge-neutral tabular">{entries.length} event(s)</span>
       </div>
 
       {entries.length === 0 ? (
-        <div className="empty-state">
-          No actions recorded yet. Run a quote, counter-offer, or reservation in the Local Action
-          Workbench above to generate real entries.
+        <div className="ws-empty">
+          <div className="d2d-skeleton" style={{ height: 14, width: '58%' }} />
+          <span>No actions recorded yet. Run a quote or reservation to emit live events.</span>
         </div>
       ) : (
-        <ul className="activity-list">
+        <ul className="ws-list">
           {entries.map((entry) => (
-            <li key={entry.id} className="activity-item">
-              <div className="activity-top">
-                <div className="badge-row">
-                  <span className={badgeClassForCategory(entry.category)}>
+            <li key={entry.id} className="ws-item-card">
+              <div className="ws-item-top">
+                <div className="ws-badge-row">
+                  <span className={badgeClass(entry.category)}>
                     {entry.category.replace('_', ' ')}
                   </span>
-                  <span className="badge badge-muted">{entry.source}</span>
+                  <span className="d2d-badge d2d-badge-neutral">{entry.source}</span>
                   {entry.requesterOrigin ? (
-                    <code className="inline-code">{entry.requesterOrigin}</code>
+                    <code className="ws-code-chip">{entry.requesterOrigin}</code>
                   ) : null}
                 </div>
-                <time className="timestamp tabular" dateTime={entry.timestamp}>
+                <time className="ws-kpi-foot tabular" dateTime={entry.timestamp}>
                   {new Date(entry.timestamp).toLocaleString('en-IN')}
                 </time>
               </div>
-              <p className="activity-summary">{entry.summary}</p>
-              <details className="json-details">
-                <summary>Inspect structured JSON payload</summary>
-                <pre className="json-pre">{entry.detailJson}</pre>
+              <p style={{ fontSize: '0.88rem', color: 'var(--ink-primary)' }}>{entry.summary}</p>
+              <details className="ws-json-details">
+                <summary>
+                  <Icon name="terminal" size={13} /> Inspect JSON payload
+                </summary>
+                <pre className="ws-json-pre">{entry.detailJson}</pre>
               </details>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </article>
   );
 }

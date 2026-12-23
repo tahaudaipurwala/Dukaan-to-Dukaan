@@ -1,7 +1,12 @@
+import { initSpatial } from './spatial/initSpatial.js';
+import './styles/fonts.js';
+import './styles/tokens.css';
+import './styles.css';
+import './styles/assistant-theme.css';
+import './styles/spatial-polish.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
-import './styles.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,3 +18,5 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>,
 );
+
+initSpatial();

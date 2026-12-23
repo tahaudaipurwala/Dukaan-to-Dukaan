@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import "./styles.css";
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SUPPLIER_DIRECTORY,
   approvePurchaseOrder,
@@ -13,24 +12,41 @@ import {
   updateInventoryStock,
   type RankingMode,
   type RetailerState,
-} from "./retailerService";
-import { registerRetailerPageAdapter } from "./agent/retailer-page-adapter";
+} from './retailerService';
+import { registerRetailerPageAdapter } from './agent/retailer-page-adapter';
+import { Icon } from './components/Icons';
+import { NetworkMeshSvg } from './components/NetworkMeshSvg';
+import { ScrollReveal } from './components/ScrollReveal';
+import { SmoothHorizontalTrack } from './components/SmoothHorizontalTrack';
+import { Tilt3DCard } from './components/Tilt3DCard';
 
-type TraceTone = "ok" | "warn" | "danger" | "brand";
+type TraceTone = 'ok' | 'warn' | 'danger' | 'brand';
 
 interface TraceEvent {
-  id: number;
-  time: string;
-  label: string;
-  detail: string;
-  tone: TraceTone;
+  readonly id: number;
+  readonly time: string;
+  readonly label: string;
+  readonly detail: string;
+  readonly tone: TraceTone;
 }
 
-const DEMO_PROMPTS: Array<{ shortLabel: string; query: string }> = [
-  { shortLabel: "1. Low stock & reorder plan", query: "Which SKUs are low on stock and how much should I reorder?" },
-  { shortLabel: "2. Quote Alpha & Beta", query: "Ask Wholesaler Alpha and Wholesaler Beta to quote my current restock plan." },
-  { shortLabel: "3. Compare balanced vs urgent", query: "Compare the recorded quotes for a balanced order versus an urgent order." },
-  { shortLabel: "4. Test scope refusal (UPI/cancel)", query: "Check if I can pay Alpha online via UPI from here or cancel a placed order." },
+const DEMO_PROMPTS: ReadonlyArray<{ readonly title: string; readonly query: string }> = [
+  {
+    title: '1. Audit low stock',
+    query: 'Which SKUs are low on stock and how much should I reorder?',
+  },
+  {
+    title: '2. Request supplier quotes',
+    query: 'Ask Wholesaler Alpha and Wholesaler Beta to quote my current restock plan.',
+  },
+  {
+    title: '3. Compare balanced vs urgent',
+    query: 'Compare the recorded quotes for a balanced order versus an urgent order.',
+  },
+  {
+    title: '4. Verify scope refusal',
+    query: 'Check if I can pay Alpha online via UPI from here or cancel a placed order.',
+  },
 ];
 
 function formatHost(urlStr: string): string {
@@ -42,40 +58,53 @@ function formatHost(urlStr: string): string {
 }
 
 function nowTimeLabel(): string {
-  return new Date().toLocaleTimeString("en-IN", { hour12: false });
+  return new Date().toLocaleTimeString('en-IN', { hour12: false });
 }
 
 function tryPrefillAssistantInput(text: string): boolean {
-  const input = document.querySelector<HTMLTextAreaElement | HTMLInputElement>(
-    '#agent-app [data-ns-slot="chat"] textarea, #agent-app [data-ns-slot="chat"] input[type="text"]'
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+      '#agent-app [data-ns-slot="chat"] textarea, #agent-app [data-ns-slot="chat"] input[type="text"], #agent-app textarea, #assistant textarea',
+    ),
+  );
+  const input = candidates.find(
+    (el) => !el.closest('[data-ns-slot="settings"]') && el.type !== 'password',
   );
   if (!input) return false;
-  const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+  const proto =
+    input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
   if (setter) setter.call(input, text);
   else input.value = text;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event('input', { bubbles: true }));
   input.focus();
   return true;
 }
 
 export function App() {
   const [state, setState] = useState<RetailerState>(() => createInitialRetailerState());
-  const [rankMode, setRankMode] = useState<RankingMode>("balanced");
-  const [banner, setBanner] = useState<{ text: string; isError: boolean } | null>(null);
+  const [rankMode, setRankMode] = useState<RankingMode>('balanced');
+  const [banner, setBanner] = useState<{ readonly text: string; readonly isError: boolean } | null>(null);
   const [checksumError, setChecksumError] = useState<string | null>(null);
-  const [traceEvents, setTraceEvents] = useState<TraceEvent[]>([]);
+  const [traceEvents, setTraceEvents] = useState<readonly TraceEvent[]>([]);
   const traceSeqRef = useRef(0);
   const stateRef = useRef<RetailerState>(state);
   stateRef.current = state;
 
   const pushTrace = useCallback((label: string, detail: string, tone: TraceTone) => {
     traceSeqRef.current += 1;
-    const entry: TraceEvent = { id: traceSeqRef.current, time: nowTimeLabel(), label, detail, tone };
+    const entry: TraceEvent = {
+      id: traceSeqRef.current,
+      time: nowTimeLabel(),
+      label,
+      detail,
+      tone,
+    };
     setTraceEvents((prev) => [entry, ...prev].slice(0, 8));
   }, []);
 
   useEffect(() => {
+    document.documentElement.dataset.supplier = 'RETAILER';
     return registerRetailerPageAdapter({
       skuIds: () => stateRef.current.inventory.map((s) => s.productId),
       getStoreState: () => getStoreStateView(stateRef.current),
@@ -83,19 +112,19 @@ export function App() {
         const res = updateInventoryStock(stateRef.current, args.items);
         if (!res.ok) {
           setBanner({ text: res.reason, isError: true });
-          pushTrace("Stock update refused", res.reason, "danger");
+          pushTrace('Stock update refused', res.reason, 'danger');
           return res;
         }
         stateRef.current = res.nextState;
         setState(res.nextState);
         const msg = `Updated ${res.updated.length} SKU stock count(s) (v${res.stateVersion}).`;
         setBanner({ text: msg, isError: false });
-        pushTrace("Stock updated", msg, "brand");
+        pushTrace('Stock updated', msg, 'brand');
         return { ok: true, stateVersion: res.stateVersion, updated: res.updated };
       },
       computeRestockPlan: (args) => {
         const res = buildRestockPlan(stateRef.current, args?.productIds);
-        pushTrace("Restock plan built", `${res.lineCount} line(s), RFQ ${res.suggestedPartnerRequest.length}/140 chars`, "brand");
+        pushTrace('Restock plan built', `${res.lineCount} line(s), RFQ ${res.suggestedPartnerRequest.length}/140 chars`, 'brand');
         return res;
       },
       recordSupplierQuote: (args) => {
@@ -103,36 +132,41 @@ export function App() {
         if (!res.ok) {
           setChecksumError(res.reason);
           setBanner({ text: res.reason, isError: true });
-          pushTrace("Quote checksum rejected", res.reason, "danger");
+          pushTrace('Quote checksum rejected', res.reason, 'danger');
           return res;
         }
         setChecksumError(null);
         stateRef.current = res.nextState;
         setState(res.nextState);
-        const tag = res.quote.effectiveComplete ? "complete" : "partial";
+        const tag = res.quote.effectiveComplete ? 'complete' : 'partial';
         const msg = `Recorded ${res.quote.supplierName} ${res.quote.quoteId} (${res.quote.totalFormatted}, ${tag}).`;
         setBanner({ text: msg, isError: false });
-        pushTrace("Paise checksum verified", msg, res.quote.effectiveComplete ? "ok" : "warn");
+        pushTrace('Paise checksum verified', msg, res.quote.effectiveComplete ? 'ok' : 'warn');
         return { ok: true, stateVersion: res.stateVersion, quote: res.quote };
       },
       compareSupplierQuotes: (args) => {
         const res = compareSupplierQuotes(stateRef.current, args.mode, args.quoteIds);
         const detail = res.winner
-          ? `${args.mode} winner: ${res.winner.supplierName} (${res.winner.totalFormatted}, ${res.winner.complete ? "complete" : "partial"})`
-          : "No eligible quotes to rank";
-        pushTrace("Quotes ranked", detail, res.winner?.complete ? "ok" : "warn");
+          ? `${args.mode} winner: ${res.winner.supplierName} (${res.winner.totalFormatted}, ${res.winner.complete ? 'complete' : 'partial'})`
+          : 'No eligible quotes to rank';
+        pushTrace('Quotes ranked', detail, res.winner?.complete ? 'ok' : 'warn');
         return res;
       },
       checkPurchaseOrderApproval: (args) => {
         const res = checkPurchaseOrderApproval(stateRef.current, args);
         if (!res.ok) {
-          pushTrace("PO gate refused", res.reason, "danger");
+          pushTrace('PO gate refused', res.reason, 'danger');
           return res;
         }
         if (res.replayed) {
           return {
             ok: true,
-            summary: { replayed: true, orderApprovalId: res.receipt.orderApprovalId, supplierName: res.receipt.supplierName, total: res.receipt.totalFormatted },
+            summary: {
+              replayed: true,
+              orderApprovalId: res.receipt.orderApprovalId,
+              supplierName: res.receipt.supplierName,
+              total: res.receipt.totalFormatted,
+            },
           };
         }
         return {
@@ -144,7 +178,7 @@ export function App() {
             deliveryMode: res.quote.deliveryMode,
             etaHours: res.quote.etaHours,
             supplierPageUrl: res.supplierPageUrl,
-            note: "Records approval locally; final stock reservation completes on the supplier's page.",
+            note: 'Records approval locally; final stock reservation completes on the supplier page.',
           },
         };
       },
@@ -152,7 +186,7 @@ export function App() {
         const res = await approvePurchaseOrder(stateRef.current, args);
         if (!res.ok) {
           setBanner({ text: res.reason, isError: true });
-          pushTrace("PO approval refused", res.reason, "danger");
+          pushTrace('PO approval refused', res.reason, 'danger');
           return res;
         }
         if (!res.replayed) {
@@ -160,11 +194,20 @@ export function App() {
           setState(res.nextState);
           const msg = `Approved ${res.receipt.orderApprovalId} for ${res.receipt.supplierName} (${res.receipt.totalFormatted}).`;
           setBanner({ text: msg, isError: false });
-          pushTrace("SHA-256 PO receipt issued", `${res.receipt.orderApprovalId} · digest ${res.receipt.quoteDigestSha256.slice(0, 12)}…`, "ok");
+          pushTrace(
+            'SHA-256 PO receipt issued',
+            `${res.receipt.orderApprovalId} \u00B7 digest ${res.receipt.quoteDigestSha256.slice(0, 12)}\u2026`,
+            'ok',
+          );
         } else {
-          pushTrace("Idempotent replay", `Returned ${res.receipt.orderApprovalId} without duplicating`, "brand");
+          pushTrace('Idempotent replay', `Returned ${res.receipt.orderApprovalId} without duplicating`, 'brand');
         }
-        return { ok: true, replayed: res.replayed, stateVersion: res.stateVersion, receipt: res.receipt };
+        return {
+          ok: true,
+          replayed: res.replayed,
+          stateVersion: res.stateVersion,
+          receipt: res.receipt,
+        };
       },
       getPurchaseOrderStatus: (args) => lookupPurchaseOrderStatus(stateRef.current, args),
     });
@@ -179,15 +222,24 @@ export function App() {
     } catch {
       copied = false;
     }
-    document.getElementById("assistant")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById('assistant')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (prefilled && copied) {
-      setBanner({ text: "Prompt loaded into the assistant box and copied — review and press Send.", isError: false });
+      setBanner({ text: 'Prompt loaded into chat and copied. Review it and click Send.', isError: false });
     } else if (prefilled) {
-      setBanner({ text: "Prompt loaded into the assistant box — review and press Send.", isError: false });
+      setBanner({ text: 'Prompt loaded into chat. Review it and click Send.', isError: false });
     } else if (copied) {
-      setBanner({ text: "Prompt copied — paste it into the assistant chat box below and press Send.", isError: false });
+      setBanner({ text: 'Prompt copied. Paste it into the chat input below and click Send.', isError: false });
     } else {
-      setBanner({ text: `Copy this prompt into the assistant box: "${query}"`, isError: false });
+      setBanner({ text: `Paste this prompt into the chat input: ${query}`, isError: false });
+    }
+  }
+
+  async function handleCopyRfq(text: string) {
+    try {
+      await navigator.clipboard?.writeText(text);
+      setBanner({ text: 'Copied RFQ draft to clipboard.', isError: false });
+    } catch {
+      setBanner({ text: 'Clipboard unavailable; select and copy the RFQ text directly.', isError: true });
     }
   }
 
@@ -199,299 +251,482 @@ export function App() {
   const completeQuotesCount = quotes.filter((q) => q.effectiveComplete).length;
   const partialQuotesCount = quotes.length - completeQuotesCount;
   const latestPo = approvals[approvals.length - 1] ?? null;
-  const alphaInfo = SUPPLIER_DIRECTORY.find((s) => s.id === "alpha");
-  const betaInfo = SUPPLIER_DIRECTORY.find((s) => s.id === "beta");
+
+  const alphaInfo = SUPPLIER_DIRECTORY.find((s) => s.id === 'alpha');
+  const betaInfo = SUPPLIER_DIRECTORY.find((s) => s.id === 'beta');
 
   const steps = [
     {
-      index: "Step 1",
-      title: "Low-stock trigger",
-      status: plan.lineCount > 0 ? "done" : "active",
-      badge: plan.lineCount > 0 ? `${plan.lineCount} triggered` : "All healthy",
-      badgeClass: plan.lineCount > 0 ? "badge-warn" : "badge-ok",
-      detail: `RFQ draft ${plan.suggestedPartnerRequest.length}/140 chars`,
+      index: '01',
+      title: 'Low-stock trigger',
+      cls: plan.lineCount > 0 ? 'is-done' : 'is-active',
+      badge: plan.lineCount > 0 ? `${plan.lineCount} flagged` : 'Healthy',
+      badgeCls: plan.lineCount > 0 ? 'd2d-badge-warn' : 'd2d-badge-ok',
+      copy: `Draft RFQ ${plan.suggestedPartnerRequest.length}/140 characters.`,
     },
     {
-      index: "Step 2",
-      title: "Consent-gated RFQ",
-      status: supplierCount > 0 ? "done" : "active",
-      badge: supplierCount > 0 ? `${supplierCount}/2 quoted` : "Awaiting call",
-      badgeClass: supplierCount > 0 ? "badge-ok" : "badge-brand",
-      detail: "Browser shows partner + 140-char preview before sending",
+      index: '02',
+      title: 'Consent-gated RFQ',
+      cls: supplierCount > 0 ? 'is-done' : 'is-active',
+      badge: supplierCount > 0 ? `${supplierCount}/2 replied` : 'Awaiting call',
+      badgeCls: supplierCount > 0 ? 'd2d-badge-ok' : 'd2d-badge-brand',
+      copy: 'Approval card displays partner origin and RFQ preview first.',
     },
     {
-      index: "Step 3",
-      title: "Paise checksum",
-      status: checksumError ? "error" : quotes.length > 0 ? "done" : "",
-      badge: checksumError ? "Tamper blocked" : quotes.length > 0 ? `${quotes.length} verified` : "Pending",
-      badgeClass: checksumError ? "badge-danger" : quotes.length > 0 ? "badge-ok" : "badge-neutral",
-      detail: checksumError ?? "subtotal - discount + delivery === totalPaise",
+      index: '03',
+      title: 'Paise checksum',
+      cls: checksumError ? 'is-error' : quotes.length > 0 ? 'is-done' : '',
+      badge: checksumError ? 'Blocked' : quotes.length > 0 ? `${quotes.length} verified` : 'Pending',
+      badgeCls: checksumError ? 'd2d-badge-danger' : quotes.length > 0 ? 'd2d-badge-ok' : 'd2d-badge-neutral',
+      copy: checksumError ?? 'subtotal - discount + delivery equals totalPaise.',
     },
     {
-      index: "Step 4",
-      title: "Complete vs partial",
-      status: ranking.winner ? "done" : "",
-      badge: ranking.winner ? (ranking.winner.complete ? "COMPLETE win" : "PARTIAL only") : "Pending",
-      badgeClass: ranking.winner ? (ranking.winner.complete ? "badge-ok" : "badge-warn") : "badge-neutral",
-      detail: quotes.length > 0 ? `${completeQuotesCount} complete, ${partialQuotesCount} partial (${rankMode})` : "Partial quotes never beat complete quotes",
+      index: '04',
+      title: 'Complete vs partial',
+      cls: ranking.winner ? 'is-done' : '',
+      badge: ranking.winner ? (ranking.winner.complete ? 'Complete win' : 'Partial only') : 'Pending',
+      badgeCls: ranking.winner ? (ranking.winner.complete ? 'd2d-badge-ok' : 'd2d-badge-warn') : 'd2d-badge-neutral',
+      copy: quotes.length > 0
+        ? `${completeQuotesCount} complete, ${partialQuotesCount} partial (${rankMode}).`
+        : 'Lower-cost partial offers never outrank complete quotes.',
     },
     {
-      index: "Step 5",
-      title: "SHA-256 PO receipt",
-      status: latestPo ? "done" : "",
-      badge: latestPo ? latestPo.orderApprovalId : "Approval gated",
-      badgeClass: latestPo ? "badge-ok" : "badge-neutral",
-      detail: latestPo ? `Digest ${latestPo.quoteDigestSha256.slice(0, 12)}… · local approval` : "Browser confirms effect: irreversible action",
+      index: '05',
+      title: 'SHA-256 PO receipt',
+      cls: latestPo ? 'is-done' : '',
+      badge: latestPo ? latestPo.orderApprovalId : 'Gated',
+      badgeCls: latestPo ? 'd2d-badge-ok' : 'd2d-badge-neutral',
+      copy: latestPo
+        ? `Digest ${latestPo.quoteDigestSha256.slice(0, 12)}\u2026 recorded locally.`
+        : 'Browser requests confirmation before irreversible approval.',
     },
   ];
 
+  const quoteTrackSlides =
+    ranking.ranked.length > 0
+      ? ranking.ranked.map((row) => (
+          <div key={row.quoteId} className={`quote-slide-card ${row.rank === 1 && row.complete ? 'is-winner' : ''}`}>
+            <div className="kpi-head">
+              <span className="d2d-badge d2d-badge-neutral tabular">Rank #{row.rank}</span>
+              <span className={`d2d-badge ${row.complete ? 'd2d-badge-ok' : 'd2d-badge-warn'}`}>
+                {row.complete ? 'COMPLETE' : 'PARTIAL'}
+              </span>
+            </div>
+            <strong className="mesh-title">{row.supplierName}</strong>
+            <div className="quote-price tabular">{row.totalFormatted}</div>
+            <div className="kpi-foot tabular">
+              {row.etaHours}h ETA &middot; {row.deliveryMode} &middot; <span className="mono">{row.quoteId}</span>
+            </div>
+            <a className="d2d-btn d2d-btn-secondary" href={row.supplierPageUrl} target="_blank" rel="noreferrer">
+              Open supplier <Icon name="externalLink" size={14} />
+            </a>
+          </div>
+        ))
+      : SUPPLIER_DIRECTORY.map((sup) => (
+          <div key={sup.id} className="quote-slide-card">
+            <div className="kpi-head">
+              <span className="d2d-icon-badge d2d-icon-badge-sm">
+                <Icon name={sup.id === 'alpha' ? 'warehouse' : 'truck'} size={15} />
+              </span>
+              <span className="d2d-badge d2d-badge-neutral">Connected Peer</span>
+            </div>
+            <strong className="mesh-title">{sup.name}</strong>
+            <div className="d2d-skeleton" style={{ height: 22, width: '68%' }} />
+            <div className="d2d-skeleton" style={{ height: 12, width: '90%' }} />
+            <a className="d2d-btn d2d-btn-secondary" href={sup.pageUrl} target="_blank" rel="noreferrer">
+              Inspect origin <Icon name="externalLink" size={14} />
+            </a>
+          </div>
+        ));
+
   return (
-    <main className="app-shell">
-      <header className="hero">
-        <div className="hero-content">
-          <span className="eyebrow">
-            <span className="dot-live" />
-            Open Agentic Web · nsdeploy-link/v1
-          </span>
-          <h1>{state.storeName}</h1>
-          <p className="hero-sub">
-            Zero platform lock-in for independent kirana stores in {state.location}. Each wholesaler keeps live stock and pricing on its own origin; every cross-site call asks consent first.
-          </p>
-          <div className="hero-meta">
-            {SUPPLIER_DIRECTORY.map((s) => (
-              <a key={s.id} href={s.pageUrl} target="_blank" rel="noreferrer" className={`hero-link ${s.id}`}>
-                Open {s.name} ({formatHost(s.pageUrl)}) ↗
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <div className="stage-3d" aria-label="Three-origin agentic topology diagram">
-          <div className="iso-plane">
-            <div className="iso-node hub">
-              <div className="iso-kicker">Buyer Orchestrator · Origin 1</div>
-              <div className="iso-title">Kirana Retailer Hub</div>
-              <div className="iso-port">{formatHost(window.location.origin)} · State v{state.stateVersion}</div>
-            </div>
-            <div className="iso-rail">⇄ Consent-gated read/quote bridges ⇄</div>
-            <div className="iso-node alpha">
-              <div className="iso-kicker">Supplier · Origin 2</div>
-              <div className="iso-title">Wholesaler Alpha</div>
-              <div className="iso-port">{alphaInfo ? formatHost(alphaInfo.pageUrl) : "isolated"}</div>
-            </div>
-            <div className="iso-node beta">
-              <div className="iso-kicker">Supplier · Origin 3</div>
-              <div className="iso-title">Wholesaler Beta</div>
-              <div className="iso-port">{betaInfo ? formatHost(betaInfo.pageUrl) : "isolated"}</div>
+    <div className="d2d-page" data-supplier="RETAILER">
+      <nav className="d2d-topbar" aria-label="Portal navigation">
+        <div className="d2d-container d2d-topbar-inner">
+          <div className="d2d-brand-lockup">
+            <span className="d2d-icon-badge">
+              <Icon name="store" size={18} />
+            </span>
+            <div className="d2d-brand-text">
+              <span className="d2d-brand-title">Dukaan-to-Dukaan</span>
+              <span className="d2d-brand-sub tabular">Kirana Hub &middot; {formatHost(window.location.origin)}</span>
             </div>
           </div>
-        </div>
-      </header>
 
-      <section className="kpi-grid" aria-label="Live procurement summary">
-        <div className="kpi-card">
-          <div className="kpi-label">Low-Stock Triggers</div>
-          <div className="kpi-value">{plan.lineCount}</div>
-          <div className="kpi-foot">Out of {state.inventory.length} tracked SKUs</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Verified Quotes</div>
-          <div className="kpi-value">{quotes.length}</div>
-          <div className="kpi-foot">{completeQuotesCount} complete · {partialQuotesCount} partial</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Current Winner ({rankMode})</div>
-          <div className="kpi-value">{ranking.winner ? ranking.winner.totalFormatted : "—"}</div>
-          <div className="kpi-foot">{ranking.winner ? `${ranking.winner.supplierName} · ${ranking.winner.etaHours}h ETA` : "Awaiting supplier quotes"}</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Local PO Receipts</div>
-          <div className="kpi-value">{approvals.length}</div>
-          <div className="kpi-foot">SHA-256 digest · demo only</div>
-        </div>
-      </section>
-
-      {banner && (
-        <p role="status" className={`status-banner ${banner.isError ? "error" : ""}`}>{banner.text}</p>
-      )}
-
-      <section className="card" aria-label="Protocol Trace Timeline">
-        <div className="card-head">
-          <div>
-            <h2>Protocol Trace &amp; Negotiation Timeline</h2>
-            <p className="card-desc">Live state progression across consent gating, integer-paise checksum verification, ranking, and PO approval.</p>
+          <div className="d2d-nav-links">
+            <a className="d2d-nav-pill" href="#trace">Protocol Trace</a>
+            <a className="d2d-nav-pill" href="#operations">Inventory &amp; Quotes</a>
+            <a className="d2d-nav-pill" href="#assistant">Assistant</a>
+            <a className="d2d-nav-pill" href="/agent-manifest.json" target="_blank" rel="noreferrer">
+              Manifest <Icon name="externalLink" size={12} />
+            </a>
           </div>
-          <span className="badge badge-brand">No third-party scripts · CSP locked</span>
         </div>
+      </nav>
 
-        <div className="timeline">
-          {steps.map((step) => (
-            <article key={step.index} className={`step-card ${step.status}`}>
-              <div className="step-top">
-                <span className="step-index">{step.index}</span>
-                <span className={`badge ${step.badgeClass}`}>{step.badge}</span>
+      <main className="d2d-container d2d-sections">
+        <section aria-label="Store overview">
+          <div className="hero-bento">
+            <div className="hero-main">
+              <div className="hero-top-copy">
+                <span className="hero-eyebrow">
+                  <Icon name="shield" size={13} />
+                  Open Agentic Web &middot; nsdeploy-link/v1
+                </span>
+                <h1 className="hero-title">{state.storeName}</h1>
+                <p className="hero-lead">
+                  Monitor store inventory in {state.location}, dispatch short consent-gated RFQs to independent
+                  wholesalers on separate origins, verify integer-paise math, and approve purchase orders locally.
+                </p>
               </div>
-              <div className="step-title">{step.title}</div>
-              <div className="step-detail">{step.detail}</div>
-            </article>
-          ))}
-        </div>
-
-        <div className="rfq-preview">
-          <span><strong>Outbound RFQ draft:</strong> {plan.suggestedPartnerRequest}</span>
-          <span className={`badge ${plan.suggestedPartnerRequest.length <= 140 ? "badge-ok" : "badge-danger"}`}>
-            {plan.suggestedPartnerRequest.length} / 140 chars
-          </span>
-        </div>
-
-        {traceEvents.length > 0 && (
-          <ul className="trace-log" aria-label="Recent protocol events">
-            {traceEvents.map((ev) => (
-              <li key={ev.id} className="trace-row">
-                <span className="mono muted">{ev.time}</span>
-                <span className={`badge badge-${ev.tone}`}>{ev.label}</span>
-                <span>{ev.detail}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="two-col">
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <h2>Inventory &amp; Reorder Triggers</h2>
-              <p className="card-desc">Deterministic rule: max(preferred, 2×threshold − stock).</p>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr><th>SKU</th><th>Stock</th><th>Threshold</th><th>Status / Reorder</th></tr>
-              </thead>
-              <tbody>
-                {state.inventory.map((sku) => {
-                  const line = plan.lines.find((l) => l.productId === sku.productId);
-                  return (
-                    <tr key={sku.productId}>
-                      <td>
-                        <strong>{sku.name}</strong>
-                        <div className="mono muted">{sku.productId}</div>
-                      </td>
-                      <td className="num">{sku.stock} {sku.unit}</td>
-                      <td className="num">{sku.threshold}</td>
-                      <td>
-                        {line ? (
-                          <span className="badge badge-warn">Reorder {line.reorderQty} {sku.unit}</span>
-                        ) : (
-                          <span className="badge badge-ok">OK</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <h2>Recorded Supplier Quotes ({quotes.length})</h2>
-              <p className="card-desc">Incomplete quotes never outrank complete quotes.</p>
-            </div>
-            <select className="select-control" aria-label="Ranking mode" value={rankMode} onChange={(e) => setRankMode(e.target.value as RankingMode)}>
-              <option value="balanced">Balanced (lowest complete INR)</option>
-              <option value="urgent">Urgent (fastest complete ETA)</option>
-            </select>
-          </div>
-          {ranking.ranked.length === 0 ? (
-            <p className="empty-state">No supplier quotes recorded yet. Click prompt chip #2 below to request live quotes from Wholesaler Alpha and Beta.</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr><th>Rank</th><th>Supplier</th><th>Completeness</th><th>ETA</th><th>Total</th></tr>
-                </thead>
-                <tbody>
-                  {ranking.ranked.map((row) => (
-                    <tr key={row.quoteId}>
-                      <td className="num">#{row.rank}</td>
-                      <td>
-                        <strong>{row.supplierName}</strong>
-                        <div className="mono muted">{row.quoteId}</div>
-                      </td>
-                      <td>
-                        <span className={`badge ${row.complete ? "badge-ok" : "badge-warn"}`}>
-                          {row.complete ? "COMPLETE" : "PARTIAL"}
-                        </span>
-                      </td>
-                      <td className="num">{row.etaHours}h</td>
-                      <td className="num"><strong>{row.totalFormatted}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <section className="card">
-        <div className="card-head">
-          <div>
-            <h2>Local PO Approvals ({approvals.length})</h2>
-            <p className="card-desc">Demo purchase-order approvals signed with a canonical SHA-256 quote digest; final stock reservation completes on the winning supplier origin.</p>
-          </div>
-        </div>
-        {approvals.length === 0 ? (
-          <p className="empty-state">No approved purchase orders in this tab yet.</p>
-        ) : (
-          <ul className="po-list">
-            {approvals.map((po) => (
-              <li key={po.orderApprovalId} className="po-item">
-                <div>
-                  <strong>{po.orderApprovalId}</strong> — {po.supplierName}{" "}
-                  <span className="num">({po.totalFormatted})</span>{" "}
-                  <span className="mono muted">SHA-256 {po.quoteDigestSha256.slice(0, 12)}…</span>
-                </div>
-                <a href={po.supplierPageUrl} target="_blank" rel="noreferrer" className="po-link">
-                  Complete reservation on supplier page ↗
+              <div className="hero-actions">
+                <a href="#assistant" className="d2d-btn d2d-btn-primary">
+                  Open Procurement Assistant <Icon name="arrowRight" size={16} />
                 </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                {SUPPLIER_DIRECTORY.map((sup) => (
+                  <a key={sup.id} href={sup.pageUrl} target="_blank" rel="noreferrer" className="d2d-btn d2d-btn-secondary">
+                    <Icon name={sup.id === 'alpha' ? 'warehouse' : 'truck'} size={15} />
+                    {sup.name} ({formatHost(sup.pageUrl)})
+                  </a>
+                ))}
+              </div>
+            </div>
 
-      <section id="assistant" className="card">
-        <div className="card-head">
-          <div>
-            <h2>Procurement Assistant</h2>
-            <p className="assistant-note">
-              Click any demo prompt chip to load or copy it for the assistant. Messages and read page data go only to the LLM key provider you enter; supplier calls ask consent first.
-            </p>
+            <Tilt3DCard className="mesh-3d-card" maxTiltDeg={6}>
+              <NetworkMeshSvg
+                retailerHost={formatHost(window.location.origin)}
+                alphaHost={alphaInfo ? formatHost(alphaInfo.pageUrl) : 'localhost:4174'}
+                betaHost={betaInfo ? formatHost(betaInfo.pageUrl) : '[::1]:4175'}
+                stateVersion={state.stateVersion}
+                quotesCount={quotes.length}
+              />
+            </Tilt3DCard>
           </div>
-        </div>
 
-        <div className="chip-row" aria-label="One-click demo prompts">
-          {DEMO_PROMPTS.map((chip) => (
-            <button key={chip.shortLabel} type="button" className="prompt-chip" onClick={() => handlePromptChipClick(chip.query)} title={chip.query}>
-              {chip.shortLabel}
-            </button>
-          ))}
-        </div>
+          <div className="kpi-bento">
+            <article className="d2d-card d2d-card-interactive kpi-tile kpi-tile-featured">
+              <div className="kpi-head">
+                <span className="kpi-label">Active Recommendation ({rankMode})</span>
+                <span className="d2d-icon-badge d2d-icon-badge-sm">
+                  <Icon name="layers" size={15} />
+                </span>
+              </div>
+              <div className="kpi-num tabular">{ranking.winner ? ranking.winner.totalFormatted : 'Awaiting Quotes'}</div>
+              <div className="kpi-foot tabular">
+                {ranking.winner
+                  ? `${ranking.winner.supplierName} \u00B7 ${ranking.winner.etaHours}h ETA \u00B7 ${ranking.winner.complete ? 'complete' : 'partial'}`
+                  : 'Request quotes below to rank Alpha and Beta deterministically.'}
+              </div>
+            </article>
 
-        <p id="assistant-status" role="status" className="muted" />
-        <div id="agent-app">
-          <div data-ns-slot="header" />
-          <div data-ns-slot="settings" />
-          <div data-ns-slot="agents" />
-          <div data-ns-slot="chat" />
-        </div>
-      </section>
-    </main>
+            <article className="d2d-card d2d-card-interactive kpi-tile">
+              <div className="kpi-head">
+                <span className="kpi-label">Low Stock</span>
+                <span className="d2d-icon-badge d2d-icon-badge-sm d2d-icon-badge-warn">
+                  <Icon name="alert" size={15} />
+                </span>
+              </div>
+              <div className="kpi-num tabular">{plan.lineCount}</div>
+              <div className="kpi-foot tabular">of {state.inventory.length} tracked SKUs</div>
+            </article>
+
+            <article className="d2d-card d2d-card-interactive kpi-tile">
+              <div className="kpi-head">
+                <span className="kpi-label">Verified Quotes</span>
+                <span className="d2d-icon-badge d2d-icon-badge-sm">
+                  <Icon name="shield" size={15} />
+                </span>
+              </div>
+              <div className="kpi-num tabular">{quotes.length}</div>
+              <div className="kpi-foot tabular">{completeQuotesCount} complete &middot; {partialQuotesCount} partial</div>
+            </article>
+
+            <article className="d2d-card d2d-card-interactive kpi-tile">
+              <div className="kpi-head">
+                <span className="kpi-label">PO Receipts</span>
+                <span className="d2d-icon-badge d2d-icon-badge-sm d2d-icon-badge-ok">
+                  <Icon name="receipt" size={15} />
+                </span>
+              </div>
+              <div className="kpi-num tabular">{approvals.length}</div>
+              <div className="kpi-foot tabular">SHA-256 digest &middot; v{state.stateVersion}</div>
+            </article>
+          </div>
+
+          {banner ? (
+            <div role="status" className={`status-banner ${banner.isError ? 'is-error' : ''}`}>
+              <Icon name={banner.isError ? 'alert' : 'check'} size={16} />
+              <span>{banner.text}</span>
+            </div>
+          ) : null}
+        </section>
+
+        <ScrollReveal>
+          <section id="trace" className="d2d-card">
+            <div className="section-head">
+              <div className="section-title-group">
+                <span className="section-kicker">Protocol Verification</span>
+                <h2 className="section-title">Live Negotiation Trace</h2>
+                <p className="section-desc">
+                  Inspect each step from stock detection through consent approval, integer-paise checks, and local receipt hashing.
+                </p>
+              </div>
+              <span className="d2d-badge d2d-badge-brand">
+                <Icon name="lock" size={12} /> Zero third-party scripts
+              </span>
+            </div>
+
+            <div className="timeline-grid">
+              {steps.map((step) => (
+                <article key={step.index} className={`step-tile ${step.cls}`}>
+                  <div className="step-top">
+                    <span className="step-num">STEP {step.index}</span>
+                    <span className={`d2d-badge ${step.badgeCls}`}>{step.badge}</span>
+                  </div>
+                  <div className="step-heading">{step.title}</div>
+                  <p className="step-copy">{step.copy}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="rfq-box">
+              <div>
+                <div className="mesh-kicker" style={{ marginBottom: 4 }}>Outbound RFQ Draft (Sent Only After Consent)</div>
+                <code className="rfq-code">{plan.suggestedPartnerRequest}</code>
+              </div>
+              <div className="rfq-meta">
+                <span className={`d2d-badge tabular ${plan.suggestedPartnerRequest.length <= 140 ? 'd2d-badge-ok' : 'd2d-badge-danger'}`}>
+                  {plan.suggestedPartnerRequest.length} / 140 chars
+                </span>
+                <button
+                  type="button"
+                  className="d2d-btn d2d-btn-secondary"
+                  style={{ minHeight: 34, padding: '0 12px' }}
+                  onClick={() => handleCopyRfq(plan.suggestedPartnerRequest)}
+                >
+                  <Icon name="copy" size={14} /> Copy RFQ
+                </button>
+              </div>
+            </div>
+
+            {traceEvents.length > 0 ? (
+              <ul className="trace-list" aria-label="Recent protocol events">
+                {traceEvents.map((ev) => (
+                  <li key={ev.id} className="trace-item">
+                    <span className="mono tabular" style={{ color: 'var(--ink-subtle)' }}>{ev.time}</span>
+                    <span className={`d2d-badge d2d-badge-${ev.tone}`}>{ev.label}</span>
+                    <span>{ev.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        </ScrollReveal>
+
+        <ScrollReveal>
+          <section id="operations">
+            <div className="section-head">
+              <div className="section-title-group">
+                <span className="section-kicker">Store Operations</span>
+                <h2 className="section-title">Inventory Triggers &amp; Supplier Quotes</h2>
+                <p className="section-desc">
+                  Reorder formula runs deterministically as max(preferred, 2 &times; threshold &minus; stock). Partial quotes never beat complete offers.
+                </p>
+              </div>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: '0.84rem', fontWeight: 600 }}>
+                <Icon name="sliders" size={15} />
+                <select
+                  className="d2d-select"
+                  aria-label="Ranking mode"
+                  value={rankMode}
+                  onChange={(e) => setRankMode(e.target.value as RankingMode)}
+                >
+                  <option value="balanced">Balanced (lowest complete INR)</option>
+                  <option value="urgent">Urgent (fastest complete ETA)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="ops-bento">
+              <article className="d2d-card">
+                <div className="kpi-head" style={{ marginBottom: 16 }}>
+                  <h3 style={{ fontSize: '1.1rem' }}>Store Inventory ({state.inventory.length} SKUs)</h3>
+                  <span className="d2d-badge d2d-badge-neutral tabular">{plan.lineCount} low stock</span>
+                </div>
+                <div className="table-scroll">
+                  <table className="d2d-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th className="num-col">On Hand</th>
+                        <th className="num-col">Threshold</th>
+                        <th>Status / Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {state.inventory.map((sku) => {
+                        const line = plan.lines.find((l) => l.productId === sku.productId);
+                        return (
+                          <tr key={sku.productId}>
+                            <td>
+                              <span className="sku-name">{sku.name}</span>
+                              <span className="sku-id">{sku.productId}</span>
+                            </td>
+                            <td className="num-col">{sku.stock} {sku.unit}</td>
+                            <td className="num-col">{sku.threshold}</td>
+                            <td>
+                              {line ? (
+                                <span className="d2d-badge d2d-badge-warn tabular">
+                                  Reorder {line.reorderQty} {sku.unit}
+                                </span>
+                              ) : (
+                                <span className="d2d-badge d2d-badge-ok">Healthy</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article className="d2d-card" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                <div className="kpi-head">
+                  <h3 style={{ fontSize: '1.1rem' }}>Supplier Quote Deck</h3>
+                  <span className="d2d-badge d2d-badge-brand tabular">{quotes.length} recorded</span>
+                </div>
+
+                <SmoothHorizontalTrack label="Supplier quotes and peers" items={quoteTrackSlides} />
+
+                {ranking.ranked.length === 0 ? (
+                  <p className="empty-copy">
+                    Drag the deck above or trigger prompt #2 below to pull live quotes from Wholesaler Alpha and Beta.
+                  </p>
+                ) : (
+                  <div className="table-scroll">
+                    <table className="d2d-table">
+                      <thead>
+                        <tr>
+                          <th>Rank</th>
+                          <th>Supplier</th>
+                          <th>Status</th>
+                          <th className="num-col">ETA</th>
+                          <th className="num-col">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ranking.ranked.map((row) => (
+                          <tr key={row.quoteId}>
+                            <td className="tabular">#{row.rank}</td>
+                            <td>
+                              <span className="sku-name">{row.supplierName}</span>
+                              <span className="sku-id">{row.quoteId}</span>
+                            </td>
+                            <td>
+                              <span className={`d2d-badge ${row.complete ? 'd2d-badge-ok' : 'd2d-badge-warn'}`}>
+                                {row.complete ? 'COMPLETE' : 'PARTIAL'}
+                              </span>
+                            </td>
+                            <td className="num-col">{row.etaHours}h</td>
+                            <td className="num-col" style={{ fontWeight: 700 }}>{row.totalFormatted}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </article>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        <ScrollReveal>
+          <section className="d2d-card">
+            <div className="section-head" style={{ marginBottom: 18 }}>
+              <div className="section-title-group">
+                <span className="section-kicker">Audit Receipts</span>
+                <h2 className="section-title">Local PO Approvals ({approvals.length})</h2>
+                <p className="section-desc">
+                  Each confirmed approval stores a canonical SHA-256 digest (not a cryptographic signature). Complete final stock reservation on the supplier origin.
+                </p>
+              </div>
+            </div>
+
+            {approvals.length === 0 ? (
+              <div className="empty-skeleton-box">
+                <div className="d2d-skeleton" style={{ height: 18, width: '36%' }} />
+                <div className="d2d-skeleton" style={{ height: 14, width: '64%' }} />
+                <p className="empty-copy">No approved purchase orders in this browser tab yet.</p>
+              </div>
+            ) : (
+              <div className="po-grid">
+                {approvals.map((po) => (
+                  <article key={po.orderApprovalId} className="po-card">
+                    <div className="po-top">
+                      <strong className="mono">{po.orderApprovalId}</strong>
+                      <span className="po-amount tabular">{po.totalFormatted}</span>
+                    </div>
+                    <div className="kpi-foot">
+                      {po.supplierName} &middot; {po.deliveryMode} &middot; {po.etaHours}h ETA
+                    </div>
+                    <code className="po-digest">SHA-256: {po.quoteDigestSha256}</code>
+                    <a href={po.supplierPageUrl} target="_blank" rel="noreferrer" className="d2d-btn d2d-btn-secondary">
+                      Open supplier to reserve <Icon name="externalLink" size={14} />
+                    </a>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </ScrollReveal>
+
+        <ScrollReveal>
+          <section id="assistant-prompts" className="d2d-card">
+            <div className="section-head" style={{ marginBottom: 16 }}>
+              <div className="section-title-group">
+                <span className="section-kicker">Embedded Browser Runtime</span>
+                <h2 className="section-title">Procurement Assistant</h2>
+                <p className="section-desc">
+                  Select a prompt below to load it into chat. Messages and page data read by tools go only to the LLM provider configured in settings. Partner supplier calls ask for consent first.
+                </p>
+              </div>
+              <span className="d2d-badge d2d-badge-ok">
+                <Icon name="shield" size={12} /> 7 local tools
+              </span>
+            </div>
+
+            <div className="chip-grid" aria-label="One-click demo prompts">
+              {DEMO_PROMPTS.map((chip) => (
+                <button
+                  key={chip.title}
+                  type="button"
+                  className="prompt-chip-card"
+                  onClick={() => handlePromptChipClick(chip.query)}
+                >
+                  <span className="prompt-chip-title">
+                    <Icon name="bolt" size={14} />
+                    {chip.title}
+                  </span>
+                  <span className="prompt-chip-text">{chip.query}</span>
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+              <a href="#assistant" className="d2d-btn d2d-btn-primary">
+                Jump to Live Assistant Chat <Icon name="arrowRight" size={15} />
+              </a>
+              <span className="kpi-foot">Prompt chips load text into the injected assistant chat below and copy it.</span>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        <footer className="d2d-footer">
+          <span>Dukaan-to-Dukaan &middot; Fictional demo inventory priced in INR</span>
+          <span className="mono tabular">Origin: {window.location.origin} &middot; State v{state.stateVersion}</span>
+        </footer>
+      </main>
+    </div>
   );
 }

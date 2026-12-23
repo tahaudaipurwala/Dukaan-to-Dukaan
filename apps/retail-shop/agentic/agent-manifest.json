@@ -6,7 +6,10 @@
       "front_man": "kirana_retailer_assistant",
       "hocon": "./kirana_retailer.network.json",
       "description": "Check low-stock inventory, ask Wholesaler Alpha and Beta for bulk quotes, rank complete quotes, and approve local demo purchase orders.",
-      "tags": ["agentified-website", "b2b-procurement"],
+      "tags": [
+        "agentified-website",
+        "b2b-procurement"
+      ],
       "sample_queries": [
         "Which SKUs are low on stock and how much should I reorder?",
         "Ask Wholesaler Alpha and Wholesaler Beta to quote my current restock plan.",
@@ -35,19 +38,26 @@
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
-  "theme": { "primary": "#1d4ed8" },
+  "theme": {
+    "primary": "#3B82F6"
+  },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
         "network": "kirana_retailer",
         "front_man": "kirana_retailer_assistant",
-        "aliases": ["kirana_retailer", "kirana_retailer_assistant"],
+        "aliases": [
+          "kirana_retailer",
+          "kirana_retailer_assistant"
+        ],
         "url": "kirana_retailer"
       }
     ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",

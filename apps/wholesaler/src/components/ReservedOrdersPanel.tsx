@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatINR } from '@dukaan/commerce-domain';
 import type { OrderReceipt } from '@dukaan/commerce-domain';
+import { Icon } from './Icons.js';
 
 interface ReservedOrdersPanelProps {
   readonly receipts: readonly OrderReceipt[];
@@ -19,88 +20,70 @@ export function ReservedOrdersPanel({ receipts, onVerifyDigest }: ReservedOrders
   };
 
   return (
-    <section className="panel" aria-labelledby="orders-heading">
-      <div className="panel-header">
+    <article className="d2d-card" aria-labelledby="orders-heading">
+      <div className="ws-kpi-head" style={{ marginBottom: 16 }}>
         <div>
-          <h2 id="orders-heading">Reserved Orders</h2>
-          <p className="panel-subtitle">
-            Confirmed reservations newest first. Each receipt carries a canonical SHA-256 digest
-            (not a cryptographic digital signature).
+          <h2 id="orders-heading" style={{ fontSize: '1.25rem' }}>Reserved Orders</h2>
+          <p className="ws-section-desc" style={{ fontSize: '0.84rem' }}>
+            Confirmed reservations carrying a canonical SHA-256 digest (digest only, not a signature).
           </p>
         </div>
-        <span className="badge badge-emerald tabular">{receipts.length} order(s)</span>
+        <span className="d2d-badge d2d-badge-ok tabular">{receipts.length} order(s)</span>
       </div>
 
       {receipts.length === 0 ? (
-        <div className="empty-state">
-          No stock has been reserved yet. Approve a quotation in the workbench to commit an order
-          and issue a receipt.
+        <div className="ws-empty">
+          <div className="d2d-skeleton" style={{ height: 16, width: '48%' }} />
+          <div className="d2d-skeleton" style={{ height: 12, width: '78%' }} />
+          <span>No stock reserved yet. Approve a quotation above to commit an order.</span>
         </div>
       ) : (
-        <div className="orders-list">
+        <div className="ws-list">
           {receipts.map((receipt) => {
-            const checkStatus = checks[receipt.orderId];
+            const status = checks[receipt.orderId];
             return (
-              <article key={receipt.orderId} className="order-card">
-                <div className="order-top">
-                  <div className="badge-row">
-                    <code className="order-id">{receipt.orderId}</code>
-                    <span className="badge badge-emerald">Confirmed</span>
-                    <span className="badge badge-muted">Idem: {receipt.idempotencyKey}</span>
+              <div key={receipt.orderId} className="ws-item-card">
+                <div className="ws-item-top">
+                  <div className="ws-badge-row">
+                    <code className="ws-code-chip" style={{ fontWeight: 700 }}>{receipt.orderId}</code>
+                    <span className="d2d-badge d2d-badge-ok">Confirmed</span>
                   </div>
-                  <div className="order-total tabular">{formatINR(receipt.totalAmount)}</div>
+                  <span className="ws-order-total tabular">{formatINR(receipt.totalAmount)}</span>
                 </div>
 
-                <div className="order-meta">
-                  <span>
-                    Requester: <code className="inline-code">{receipt.requesterOrigin}</code>
-                  </span>
-                  <span>Quote: {receipt.quoteId}</span>
-                  <span>Delivery: {receipt.deliveryLabel}</span>
-                  <span>{new Date(receipt.reservedAt).toLocaleString('en-IN')}</span>
+                <div className="ws-kpi-foot tabular">
+                  Requester <code className="ws-code-chip">{receipt.requesterOrigin}</code> &middot; {receipt.deliveryLabel}
                 </div>
 
-                <div className="order-lines">
+                <div className="ws-order-lines">
                   {receipt.lines.map((line) => (
-                    <div key={line.productId} className="order-line tabular">
-                      <span>
-                        {line.productName} ({line.quantity} {line.unit})
-                      </span>
-                      <span>
-                        {formatINR(line.discountedUnitPrice)} × {line.quantity} ={' '}
-                        {formatINR(line.lineSubtotal)}
-                      </span>
+                    <div key={line.productId} className="ws-order-line tabular">
+                      <span>{line.productName} ({line.quantity} {line.unit})</span>
+                      <span>{formatINR(line.discountedUnitPrice)} &times; {line.quantity} = {formatINR(line.lineSubtotal)}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="digest-row">
-                  <div className="digest-info">
-                    <span className="meta-label">
-                      Receipt Integrity ({receipt.integrityType} — digest only)
-                    </span>
-                    <code className="hash-code">{receipt.receiptDigestSha256}</code>
-                  </div>
-                  <div className="digest-actions">
-                    {checkStatus === 'verified' ? (
-                      <span className="badge badge-emerald">Digest Verified</span>
-                    ) : checkStatus === 'tampered' ? (
-                      <span className="badge badge-danger">Digest Mismatch</span>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => handleVerify(receipt)}
-                    >
-                      Verify Digest
-                    </button>
-                  </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span className="ws-meta-label">SHA-256 Receipt Digest</span>
+                  <code className="ws-hash">{receipt.receiptDigestSha256}</code>
                 </div>
-              </article>
+
+                <div className="ws-confirm-row">
+                  <button type="button" className="d2d-btn d2d-btn-secondary" style={{ minHeight: 34, padding: '0 12px' }} onClick={() => handleVerify(receipt)}>
+                    <Icon name="shield" size={14} /> Verify Digest
+                  </button>
+                  {status === 'verified' ? (
+                    <span className="d2d-badge d2d-badge-ok">Digest Verified</span>
+                  ) : status === 'tampered' ? (
+                    <span className="d2d-badge d2d-badge-danger">Digest Mismatch</span>
+                  ) : null}
+                </div>
+              </div>
             );
           })}
         </div>
       )}
-    </section>
+    </article>
   );
 }

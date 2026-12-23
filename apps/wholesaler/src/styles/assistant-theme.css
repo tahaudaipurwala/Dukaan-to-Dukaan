@@ -1,0 +1,107 @@
+section[id], div[id], #trace, #operations, #catalogue, #workbench, #orders, #d2d-showcase, #assistant { scroll-margin-top: 96px; }
+
+html body section#assistant, html body section#assistant.assistant, html body #assistant.assistant-section {
+  color-scheme: dark; max-width: var(--container-max); margin: var(--s-8) auto var(--s-8);
+  padding-block: 0; padding-inline: var(--gutter); background: transparent; color: #f8fafc;
+  font-family: var(--font-body); border: none; box-shadow: none;
+}
+html body section#assistant.d2d-assistant-card { max-width: none; margin: 0; padding: var(--card-pad); }
+html body section#assistant > h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 2.5vw, 2rem); letter-spacing: -0.03em; color: #f8fafc; margin: 0 0 8px; }
+html body section#assistant > p { font-size: 0.92rem; color: #94a3b8; max-width: 65ch; margin: 0 0 12px; }
+html body #assistant-status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--brand-2); font-weight: 600; margin: 0 0 16px; }
+
+html body #agent-app, html body .assistant-review, html body > dialog {
+  color-scheme: dark;
+  --ns-bg: #111522; --ns-background: #111522; --ns-surface: #111522; --ns-surface-2: #161b2e;
+  --ns-panel: #111522; --ns-card: #161b2e; --ns-sidebar: #111522; --ns-bubble: #161b2e;
+  --ns-border: rgba(255, 255, 255, 0.08); --ns-text: #f8fafc; --ns-fg: #f8fafc; --ns-muted: #94a3b8;
+  --ns-primary: var(--brand); --ns-accent: var(--brand-2); --ns-accent-fg: var(--ink-on-brand);
+  --ns-font: var(--font-body); --ns-mono: var(--font-mono); --ns-radius: 14px;
+  --bg: #111522; --surface: #161b2e; --card: #161b2e; --panel: #111522;
+  --text: #f8fafc; --fg: #f8fafc; --muted: #94a3b8; --border: rgba(255, 255, 255, 0.08);
+  font-family: var(--font-body); color: #f8fafc;
+}
+html body #agent-app {
+  background: #0d111c; backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-top-color: rgba(255, 255, 255, 0.22);
+  border-radius: 22px; box-shadow: var(--shadow-hero); padding: 20px; display: grid; gap: 14px; overflow: hidden;
+}
+html body #agent-app [data-ns-slot='header'],
+html body #agent-app [data-ns-slot='settings'],
+html body #agent-app [data-ns-slot='agents'],
+html body #agent-app [data-ns-slot='chat'] {
+  background: #111522 !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important; border-radius: 14px !important; padding: 14px 16px !important;
+}
+html body #agent-app [data-d2d-surface='panel'],
+html body .assistant-review [data-d2d-surface='panel'],
+html body > dialog [data-d2d-surface='panel'] {
+  background: #111522 !important; background-image: none !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important; border-radius: 12px !important; box-shadow: none !important;
+}
+html body #agent-app [data-d2d-surface='card'],
+html body .assistant-review [data-d2d-surface='card'],
+html body > dialog [data-d2d-surface='card'] {
+  background: #161b2e !important; background-image: none !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important; border-radius: 10px !important; box-shadow: none !important;
+}
+html body #agent-app [data-d2d-surface='msg'] {
+  background: #161b2e !important; background-image: none !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 12px !important;
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.65) !important;
+}
+html body #agent-app [data-d2d-surface='user-msg'] {
+  background: var(--brand-soft) !important; background-image: none !important; color: #f8fafc !important;
+  border: 1px solid var(--brand-border) !important; border-radius: 12px !important;
+}
+html body #agent-app [data-d2d-surface='pill'] {
+  background: var(--brand-soft) !important; background-image: none !important; color: var(--brand-2) !important;
+  border: 1px solid var(--brand-border) !important; border-radius: 999px !important; box-shadow: none !important;
+}
+html body #agent-app #ns-msgs {
+  background: #0b0f19 !important; border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important; padding: 16px !important; min-height: 200px; max-height: 460px; overflow-y: auto; color: #f8fafc !important;
+}
+html body #agent-app pre, html body #agent-app code {
+  font-family: var(--font-mono) !important; font-variant-numeric: tabular-nums !important;
+  background: #0b0f19 !important; color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important; border-radius: 8px !important;
+}
+html body #agent-app pre { padding: 12px 14px !important; font-size: 0.78rem !important; line-height: 1.55 !important; overflow-x: auto !important; white-space: pre-wrap !important; word-break: break-word !important; }
+html body #agent-app code { padding: 1px 6px !important; font-size: 0.8em !important; }
+
+.d2d-tok-key { color: var(--brand-2); }
+.d2d-tok-str { color: #86efac; }
+.d2d-tok-num { color: #fcd34d; }
+.d2d-tok-bool { color: #c4b5fd; }
+.d2d-tok-null { color: #94a3b8; }
+.d2d-tok-punc { color: #64748b; }
+.d2d-tok-cmt { color: #64748b; font-style: italic; }
+
+html body #agent-app input[type='text'],
+html body #agent-app input[type='url'],
+html body #agent-app input[type='password'],
+html body #agent-app textarea,
+html body #agent-app select {
+  background: #0b0f19 !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important; border-radius: 8px !important;
+  padding: 9px 14px !important; font-family: var(--font-body) !important; font-size: 0.88rem !important;
+}
+html body #agent-app input:focus-visible, html body #agent-app textarea:focus-visible, html body #agent-app select:focus-visible {
+  outline: 2px solid var(--brand-2) !important; outline-offset: 1px !important;
+}
+html body #agent-app button[type='submit'], html body #agent-app button.ns-send, html body #agent-app button.ns-primary {
+  background: linear-gradient(135deg, var(--brand-btn-start), var(--brand-btn-end)) !important;
+  color: var(--ink-on-brand) !important; border: none !important; border-radius: 8px !important;
+  font-weight: 700 !important; box-shadow: 0 8px 22px -8px var(--brand-shadow) !important;
+}
+html body #agent-app details { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; }
+html body #agent-app summary { color: #cbd5e1; font-weight: 600; cursor: pointer; }
+
+html body .assistant-review, html body > dialog {
+  background: #111522 !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important; border-top-color: rgba(255, 255, 255, 0.28) !important;
+  border-radius: 22px !important; box-shadow: var(--shadow-hero) !important;
+  padding: 28px !important; max-width: min(560px, 94vw) !important; z-index: var(--z-modal) !important;
+}
+html body .assistant-review::backdrop, html body > dialog::backdrop { background: rgba(9, 9, 11, 0.76) !important; backdrop-filter: blur(10px) !important; }

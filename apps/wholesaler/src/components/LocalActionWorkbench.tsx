@@ -5,9 +5,9 @@ import type {
   SupplierQuote,
   SupplierSku,
 } from '@dukaan/commerce-domain';
-import { DEMO_RETAIL_ORIGIN } from '@dukaan/test-fixtures';
 import type { ReservationOutcomeValue } from '../reservations/index.js';
 import type { WholesalerCommandResult } from '../types/wholesaler.js';
+import { Icon } from './Icons.js';
 
 type WorkbenchTab = 'quote' | 'counter' | 'reserve';
 
@@ -49,17 +49,17 @@ export function LocalActionWorkbench({
   onReserve,
 }: LocalActionWorkbenchProps) {
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('quote');
-  const [requesterOrigin, setRequesterOrigin] = useState(DEMO_RETAIL_ORIGIN);
+  const [requesterOrigin, setRequesterOrigin] = useState('http://127.0.0.1:4173');
   const [lines, setLines] = useState<DraftLine[]>(makeLowStockPreset);
   const [selectedQuoteId, setSelectedQuoteId] = useState('');
   const [extraDiscountText, setExtraDiscountText] = useState('3');
-  const [rationale, setRationale] = useState('Comparing against competing wholesaler offer.');
+  const [rationale, setRationale] = useState('Comparing against competing wholesaler quotation.');
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [humanApproved, setHumanApproved] = useState(false);
   const [allowPartial, setAllowPartial] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
-    readonly tone: 'success' | 'warning' | 'error';
+    readonly tone: 'ok' | 'warn' | 'danger';
     readonly text: string;
   } | null>(null);
 
@@ -92,9 +92,7 @@ export function LocalActionWorkbench({
 
   const handleAddLine = () => {
     const firstSku = catalogue[0];
-    if (!firstSku) {
-      return;
-    }
+    if (!firstSku) return;
     setLines((prev) => [
       ...prev,
       { rowId: `row-${Date.now()}`, productId: firstSku.productId, quantityText: '10' },
@@ -109,25 +107,24 @@ export function LocalActionWorkbench({
     setBusy(true);
     setFeedback(null);
     try {
-      const payload = {
+      const outcome = await onGenerateQuote({
         requestId: `REQ-${Date.now().toString(36).toUpperCase()}`,
         requesterOrigin: requesterOrigin.trim(),
         lines: lines.map((line) => ({
           productId: line.productId,
           quantity: Number(line.quantityText),
         })),
-      };
-      const outcome = await onGenerateQuote(payload);
+      });
       if (!outcome.ok) {
-        setFeedback({ tone: 'error', text: outcome.error });
+        setFeedback({ tone: 'danger', text: outcome.error });
         return;
       }
       setSelectedQuoteId(outcome.value.quoteId);
       setIdempotencyKey(`PO-${outcome.value.quoteId}-01`);
       setHumanApproved(false);
       setFeedback({
-        tone: outcome.value.availabilityStatus === 'complete' ? 'success' : 'warning',
-        text: `Generated ${outcome.value.quoteId}: ${outcome.value.availabilityStatus.toUpperCase()} — ${formatINR(outcome.value.finalTotal)} (${outcome.value.supplierNote})`,
+        tone: outcome.value.availabilityStatus === 'complete' ? 'ok' : 'warn',
+        text: `Issued ${outcome.value.quoteId}: ${outcome.value.availabilityStatus.toUpperCase()} \u2014 ${formatINR(outcome.value.finalTotal)} (${outcome.value.supplierNote})`,
       });
     } finally {
       setBusy(false);
@@ -147,18 +144,13 @@ export function LocalActionWorkbench({
         requesterOrigin.trim() || null,
       );
       if (!outcome.ok) {
-        setFeedback({ tone: 'error', text: outcome.error });
+        setFeedback({ tone: 'danger', text: outcome.error });
         return;
       }
       const res = outcome.value;
       setFeedback({
-        tone:
-          res.status === 'accepted'
-            ? 'success'
-            : res.status === 'countered'
-              ? 'warning'
-              : 'error',
-        text: `${res.status.toUpperCase()}: ${res.reason} New total: ${formatINR(res.updatedQuote.finalTotal)}.`,
+        tone: res.status === 'accepted' ? 'ok' : res.status === 'countered' ? 'warn' : 'danger',
+        text: `${res.status.toUpperCase()}: ${res.reason} Revised total: ${formatINR(res.updatedQuote.finalTotal)}.`,
       });
     } finally {
       setBusy(false);
@@ -177,19 +169,19 @@ export function LocalActionWorkbench({
         allowPartialFulfillment: allowPartial,
       });
       if (!outcome.ok) {
-        setFeedback({ tone: 'error', text: outcome.error });
+        setFeedback({ tone: 'danger', text: outcome.error });
         return;
       }
       const { receipt, idempotentReplay } = outcome.value;
       if (idempotentReplay) {
         setFeedback({
-          tone: 'warning',
-          text: `Idempotent replay: returned existing receipt ${receipt.orderId} without decrementing stock a second time.`,
+          tone: 'warn',
+          text: `Idempotent replay: returned existing receipt ${receipt.orderId} without deducting stock again.`,
         });
       } else {
         setFeedback({
-          tone: 'success',
-          text: `Confirmed ${receipt.orderId} (${formatINR(receipt.totalAmount)}). Live stock decremented.`,
+          tone: 'ok',
+          text: `Confirmed ${receipt.orderId} (${formatINR(receipt.totalAmount)}). Live stock updated.`,
         });
       }
     } finally {
@@ -198,25 +190,24 @@ export function LocalActionWorkbench({
   };
 
   return (
-    <section className="panel" aria-labelledby="workbench-heading">
-      <div className="panel-header">
+    <section id="workbench" className="d2d-card" aria-labelledby="workbench-heading">
+      <div className="ws-section-head" style={{ marginBottom: 14 }}>
         <div>
-          <div className="badge-row">
-            <h2 id="workbench-heading">Local Action Workbench</h2>
-            <span className="badge badge-muted">Phase 3 · Direct Domain Execution</span>
-          </div>
-          <p className="panel-subtitle">
-            Exercises real wholesaler pricing, margin-floor negotiation, and reservation code
-            directly on this origin. Cross-origin agent calls arrive in Phases 4 &amp; 7.
+          <span className="ws-section-kicker">Direct Domain Runner</span>
+          <h2 id="workbench-heading" className="ws-section-title" style={{ fontSize: '1.5rem' }}>
+            Local Action Workbench
+          </h2>
+          <p className="ws-section-desc">
+            Run deterministic pricing, margin-floor negotiation, and idempotent stock reservations directly on this origin.
           </p>
         </div>
 
-        <div className="segmented" role="tablist" aria-label="Workbench actions">
+        <div className="ws-segmented" role="tablist" aria-label="Workbench actions">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'quote'}
-            className={`seg-btn ${activeTab === 'quote' ? 'seg-btn-active' : ''}`}
+            className={`ws-seg-btn ${activeTab === 'quote' ? 'ws-seg-btn-active' : ''}`}
             onClick={() => setActiveTab('quote')}
           >
             1. Generate Quote
@@ -225,7 +216,7 @@ export function LocalActionWorkbench({
             type="button"
             role="tab"
             aria-selected={activeTab === 'counter'}
-            className={`seg-btn ${activeTab === 'counter' ? 'seg-btn-active' : ''}`}
+            className={`ws-seg-btn ${activeTab === 'counter' ? 'ws-seg-btn-active' : ''}`}
             onClick={() => setActiveTab('counter')}
           >
             2. Counter-Offer
@@ -234,7 +225,7 @@ export function LocalActionWorkbench({
             type="button"
             role="tab"
             aria-selected={activeTab === 'reserve'}
-            className={`seg-btn ${activeTab === 'reserve' ? 'seg-btn-active' : ''}`}
+            className={`ws-seg-btn ${activeTab === 'reserve' ? 'ws-seg-btn-active' : ''}`}
             onClick={() => setActiveTab('reserve')}
           >
             3. Approve &amp; Reserve
@@ -243,189 +234,143 @@ export function LocalActionWorkbench({
       </div>
 
       {feedback ? (
-        <div
-          className={`alert ${
-            feedback.tone === 'success'
-              ? 'alert-success'
-              : feedback.tone === 'warning'
-                ? 'alert-warning'
-                : 'alert-danger'
-          }`}
-          role="status"
-        >
-          {feedback.text}
+        <div className={`ws-alert ws-alert-${feedback.tone}`} role="status">
+          <Icon name={feedback.tone === 'ok' ? 'check' : 'alert'} size={16} />
+          <span>{feedback.text}</span>
         </div>
       ) : null}
 
-      <div className="field-row">
-        <label className="field">
-          <span className="field-label">Requester Origin</span>
+      <div className="ws-wb-body">
+        <label className="ws-field">
+          <span className="ws-field-label">Requester Origin</span>
           <input
             type="text"
-            className="input"
+            className="ws-input mono"
             value={requesterOrigin}
             onChange={(e) => setRequesterOrigin(e.target.value)}
-            placeholder="http://localhost:4173"
+            placeholder="http://127.0.0.1:4173"
           />
         </label>
-      </div>
 
-      {activeTab === 'quote' ? (
-        <div className="workbench-body">
-          <div className="preset-row">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setLines(makeLowStockPreset())}
-            >
-              Load Retail Low-Stock Preset (Oil 30 + Rice 20)
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setLines(makeCementShortfallPreset())}
-            >
-              Load Cement 30-Bag Shortfall Test
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={handleAddLine}>
-              + Add SKU Line
-            </button>
-          </div>
+        {activeTab === 'quote' ? (
+          <>
+            <div className="ws-confirm-row">
+              <button type="button" className="d2d-btn d2d-btn-secondary" onClick={() => setLines(makeLowStockPreset())}>
+                Load Oil 30 + Rice 20
+              </button>
+              <button type="button" className="d2d-btn d2d-btn-secondary" onClick={() => setLines(makeCementShortfallPreset())}>
+                Load Cement 30 Shortfall
+              </button>
+              <button type="button" className="d2d-btn d2d-btn-ghost" onClick={handleAddLine}>
+                <Icon name="plus" size={14} /> Add SKU Line
+              </button>
+            </div>
 
-          <div className="line-editor">
             {lines.map((line) => (
-              <div key={line.rowId} className="line-row">
+              <div key={line.rowId} className="ws-line-row">
                 <select
-                  className="input"
+                  className="ws-input"
                   value={line.productId}
                   onChange={(e) => handleLineChange(line.rowId, { productId: e.target.value })}
                   aria-label="Product SKU"
                 >
                   {catalogue.map((sku) => (
                     <option key={sku.productId} value={sku.productId}>
-                      {sku.productId} — {sku.name} (avail: {sku.availableQuantity})
+                      {sku.productId} &mdash; {sku.name} (avail: {sku.availableQuantity})
                     </option>
                   ))}
                 </select>
                 <input
                   type="text"
                   inputMode="numeric"
-                  className="input qty-input tabular"
+                  className="ws-input tabular"
+                  style={{ textAlign: 'right' }}
                   value={line.quantityText}
                   onChange={(e) => handleLineChange(line.rowId, { quantityText: e.target.value })}
-                  placeholder="Qty"
                   aria-label="Requested quantity"
                 />
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="d2d-btn d2d-btn-ghost"
                   onClick={() => handleRemoveLine(line.rowId)}
                   disabled={lines.length === 1}
+                  aria-label="Remove SKU line"
                 >
-                  Remove
+                  <Icon name="trash" size={14} />
                 </button>
               </div>
             ))}
-          </div>
 
-          <div className="action-bar">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy}
-              onClick={handleSubmitQuote}
-            >
-              {busy ? 'Calculating...' : 'Generate Wholesale Quote'}
-            </button>
-          </div>
-        </div>
-      ) : null}
+            <div>
+              <button type="button" className="d2d-btn d2d-btn-primary" disabled={busy} onClick={handleSubmitQuote}>
+                {busy ? 'Calculating...' : 'Generate Wholesale Quote'}
+                <Icon name="arrowRight" size={15} />
+              </button>
+            </div>
+          </>
+        ) : null}
 
-      {activeTab === 'counter' ? (
-        <div className="workbench-body">
-          {quotes.length === 0 ? (
-            <p className="empty-inline">Generate a quotation first to evaluate a counter-offer.</p>
+        {activeTab === 'counter' ? (
+          quotes.length === 0 ? (
+            <div className="ws-empty">Generate a quotation first to evaluate a counter-offer.</div>
           ) : (
             <>
-              <div className="field-grid">
-                <label className="field">
-                  <span className="field-label">Target Quotation</span>
-                  <select
-                    className="input"
-                    value={selectedQuoteId}
-                    onChange={(e) => handleSelectQuote(e.target.value)}
-                  >
+              <div className="ws-field-grid">
+                <label className="ws-field">
+                  <span className="ws-field-label">Target Quotation</span>
+                  <select className="ws-input" value={selectedQuoteId} onChange={(e) => handleSelectQuote(e.target.value)}>
                     {quotes.map((q) => (
                       <option key={q.quoteId} value={q.quoteId}>
-                        {q.quoteId} — {formatINR(q.finalTotal)} ({q.availabilityStatus} · CO:{' '}
-                        {q.counterOfferStatus})
+                        {q.quoteId} &mdash; {formatINR(q.finalTotal)} ({q.availabilityStatus} &middot; CO: {q.counterOfferStatus})
                       </option>
                     ))}
                   </select>
                 </label>
-                <label className="field">
-                  <span className="field-label">Requested Extra Discount (1-5 pp)</span>
+                <label className="ws-field">
+                  <span className="ws-field-label">Extra Discount Request (1&ndash;5 pp)</span>
                   <input
                     type="text"
                     inputMode="decimal"
-                    className="input tabular"
+                    className="ws-input tabular"
                     value={extraDiscountText}
                     onChange={(e) => setExtraDiscountText(e.target.value)}
                   />
                 </label>
               </div>
-
-              <label className="field">
-                <span className="field-label">Negotiation Rationale</span>
-                <input
-                  type="text"
-                  className="input"
-                  value={rationale}
-                  onChange={(e) => setRationale(e.target.value)}
-                />
+              <label className="ws-field">
+                <span className="ws-field-label">Negotiation Rationale</span>
+                <input type="text" className="ws-input" value={rationale} onChange={(e) => setRationale(e.target.value)} />
               </label>
-
-              <div className="action-bar">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={busy || !selectedQuoteId}
-                  onClick={handleSubmitCounter}
-                >
+              <div>
+                <button type="button" className="d2d-btn d2d-btn-primary" disabled={busy || !selectedQuoteId} onClick={handleSubmitCounter}>
                   {busy ? 'Evaluating...' : 'Evaluate Counter-Offer'}
                 </button>
               </div>
             </>
-          )}
-        </div>
-      ) : null}
+          )
+        ) : null}
 
-      {activeTab === 'reserve' ? (
-        <div className="workbench-body">
-          {quotes.length === 0 ? (
-            <p className="empty-inline">Generate a quotation first before reserving stock.</p>
+        {activeTab === 'reserve' ? (
+          quotes.length === 0 ? (
+            <div className="ws-empty">Generate a quotation first before reserving stock.</div>
           ) : (
             <>
-              <div className="field-grid">
-                <label className="field">
-                  <span className="field-label">Quotation to Reserve</span>
-                  <select
-                    className="input"
-                    value={selectedQuoteId}
-                    onChange={(e) => handleSelectQuote(e.target.value)}
-                  >
+              <div className="ws-field-grid">
+                <label className="ws-field">
+                  <span className="ws-field-label">Quotation to Reserve</span>
+                  <select className="ws-input" value={selectedQuoteId} onChange={(e) => handleSelectQuote(e.target.value)}>
                     {quotes.map((q) => (
                       <option key={q.quoteId} value={q.quoteId}>
-                        {q.quoteId} — {formatINR(q.finalTotal)} ({q.availabilityStatus})
+                        {q.quoteId} &mdash; {formatINR(q.finalTotal)} ({q.availabilityStatus})
                       </option>
                     ))}
                   </select>
                 </label>
-                <label className="field">
-                  <span className="field-label">Idempotency Key (reuse to test replay)</span>
+                <label className="ws-field">
+                  <span className="ws-field-label">Idempotency Key</span>
                   <input
                     type="text"
-                    className="input mono"
+                    className="ws-input mono"
                     value={idempotencyKey}
                     onChange={(e) => setIdempotencyKey(e.target.value)}
                   />
@@ -433,69 +378,54 @@ export function LocalActionWorkbench({
               </div>
 
               {selectedQuote ? (
-                <div className="quote-summary-box">
-                  <div className="quote-summary-grid">
-                    <div>
-                      <span className="meta-label">List Subtotal</span>
-                      <div className="tabular">{formatINR(selectedQuote.listSubtotal)}</div>
-                    </div>
-                    <div>
-                      <span className="meta-label">Total Discount</span>
-                      <div className="tabular">-{formatINR(selectedQuote.discountAmount)}</div>
-                    </div>
-                    <div>
-                      <span className="meta-label">Final Payable</span>
-                      <div className="tabular cell-strong">
-                        {formatINR(selectedQuote.finalTotal)}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="meta-label">Availability</span>
-                      <div className="cell-strong">{selectedQuote.availabilityStatus}</div>
-                    </div>
+                <div className="ws-summary-strip">
+                  <div>
+                    <span className="ws-meta-label">List Subtotal</span>
+                    <div className="tabular">{formatINR(selectedQuote.listSubtotal)}</div>
+                  </div>
+                  <div>
+                    <span className="ws-meta-label">Discount</span>
+                    <div className="tabular">-{formatINR(selectedQuote.discountAmount)}</div>
+                  </div>
+                  <div>
+                    <span className="ws-meta-label">Final Payable</span>
+                    <div className="tabular" style={{ fontWeight: 700 }}>{formatINR(selectedQuote.finalTotal)}</div>
+                  </div>
+                  <div>
+                    <span className="ws-meta-label">Availability</span>
+                    <div style={{ fontWeight: 700, textTransform: 'capitalize' }}>{selectedQuote.availabilityStatus}</div>
                   </div>
                 </div>
               ) : null}
 
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={allowPartial}
-                  onChange={(e) => setAllowPartial(e.target.checked)}
-                />
-                <span>Allow partial fulfilment if a line has insufficient stock</span>
+              <label className="ws-checkbox">
+                <input type="checkbox" checked={allowPartial} onChange={(e) => setAllowPartial(e.target.checked)} />
+                <span>Allow partial fulfilment if a SKU lacks full requested quantity</span>
               </label>
 
-              <label className="checkbox-row checkbox-approval">
-                <input
-                  type="checkbox"
-                  checked={humanApproved}
-                  onChange={(e) => setHumanApproved(e.target.checked)}
-                />
-                <span>
-                  I explicitly approve this irreversible stock reservation on this supplier origin.
-                </span>
+              <label className="ws-checkbox ws-checkbox-approve">
+                <input type="checkbox" checked={humanApproved} onChange={(e) => setHumanApproved(e.target.checked)} />
+                <span>Approve this irreversible stock reservation on this supplier origin</span>
               </label>
 
-              <div className="action-bar">
+              <div className="ws-confirm-row">
                 <button
                   type="button"
-                  className="btn btn-emerald"
+                  className="d2d-btn d2d-btn-ok"
                   disabled={busy || !selectedQuoteId || !humanApproved}
                   onClick={handleSubmitReserve}
                 >
+                  <Icon name="shield" size={15} />
                   {busy ? 'Reserving...' : 'Approve & Reserve Stock'}
                 </button>
                 {!humanApproved ? (
-                  <span className="hint-text">
-                    Check explicit approval above to unlock reservation.
-                  </span>
+                  <span className="ws-kpi-foot">Confirm approval above to unlock reservation.</span>
                 ) : null}
               </div>
             </>
-          )}
-        </div>
-      ) : null}
+          )
+        ) : null}
+      </div>
     </section>
   );
 }
