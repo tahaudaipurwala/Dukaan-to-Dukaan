@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="Dukaan-to-Dukaan three-origin agentic procurement architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="100%" role="img" aria-label="Dukaan-to-Dukaan three-origin agentic procurement architecture">
   <defs>
     <style>
       .bg-panel { fill: #07090E; }
       .card-surface { fill: #0F1422; stroke: rgba(255,255,255,0.12); stroke-width: 1; }
-      .card-shadow { fill: #05070C; opacity: 0.72; }
+      .card-shadow { fill: #05070C; opacity: 0.7; }
       .frame-border { fill: none; stroke: rgba(255,255,255,0.10); stroke-width: 1; }
 
       .title-text {
@@ -86,8 +86,8 @@
         to   { stroke-dashoffset: 0; }
       }
       @keyframes pulse {
-        0%, 100% { opacity: 0.5; }
-        50%      { opacity: 1; }
+        0%, 100% { opacity: 0.45; transform: scale(0.92); }
+        50%      { opacity: 1;    transform: scale(1.25); }
       }
     </style>
 
@@ -116,19 +116,23 @@
       </feMerge>
     </filter>
 
+    
     <path id="path-r-to-a" d="M 332 132 C 420 132, 438 92, 536 92" />
     <path id="path-a-to-r" d="M 536 112 C 438 112, 420 152, 332 152" />
     <path id="path-r-to-b" d="M 332 184 C 420 184, 438 232, 536 232" />
     <path id="path-b-to-r" d="M 536 252 C 438 252, 420 204, 332 204" />
   </defs>
 
+  
   <rect x="0" y="0" width="920" height="340" rx="16" class="bg-panel" />
   <rect x="0" y="0" width="920" height="340" rx="16" fill="url(#d2d-grid)" />
   <rect x="0.5" y="0.5" width="919" height="339" rx="15.5" class="frame-border" />
 
+  
   <text x="24" y="29" class="title-text">Dukaan-to-Dukaan · Three-Origin Agentic Procurement</text>
   <text x="896" y="29" text-anchor="end" class="sub-text">nsdeploy-link/v1 · zero backend · paise math</text>
 
+  
   <use href="#path-r-to-a" class="track-base" />
   <use href="#path-a-to-r" class="track-base" />
   <use href="#path-r-to-b" class="track-base" />
@@ -139,12 +143,14 @@
   <use href="#path-r-to-b" class="laser-blue" />
   <use href="#path-b-to-r" class="laser-amber" />
 
-  <rect x="374" y="73" width="132" height="18" rx="4" fill="#0B1020" stroke="rgba(56,189,248,0.28)" stroke-width="0.75" />
-  <text x="440" y="85" text-anchor="middle" class="edge-label">consent + RFQ bridge</text>
+  
+  <rect x="378" y="75" width="124" height="16" rx="4" fill="#0B1020" stroke="rgba(56,189,248,0.28)" stroke-width="0.75" />
+  <text x="440" y="86" text-anchor="middle" class="edge-label">consent + RFQ bridge</text>
 
-  <rect x="358" y="264" width="164" height="18" rx="4" fill="#0B1020" stroke="rgba(251,191,36,0.28)" stroke-width="0.75" />
-  <text x="440" y="276" text-anchor="middle" class="edge-label-amber">write-window.js + SHA-256</text>
+  <rect x="372" y="266" width="136" height="16" rx="4" fill="#0B1020" stroke="rgba(251,191,36,0.28)" stroke-width="0.75" />
+  <text x="440" y="277" text-anchor="middle" class="edge-label-amber">write-window.js + SHA-256</text>
 
+  
   <circle r="4" fill="#38BDF8" filter="url(#pkt-glow)">
     <animateMotion dur="2.2s" repeatCount="indefinite" begin="0s">
       <mpath href="#path-r-to-a" />
@@ -166,17 +172,16 @@
     </animateMotion>
   </circle>
 
+  
   <g transform="translate(24, 52)">
     <rect x="4" y="6" width="308" height="236" rx="12" class="card-shadow" />
     <rect x="0" y="0" width="308" height="236" rx="12" class="card-surface" />
     <rect x="0" y="0" width="308" height="4" rx="2" fill="url(#accent-retailer)" />
 
-    <circle cx="18" cy="24" r="4.2" class="dot-blue">
-      <animate attributeName="r" values="3.6;5.0;3.6" dur="2.2s" repeatCount="indefinite" />
-    </circle>
+    <circle cx="18" cy="24" r="4.5" class="dot-blue" style="transform-origin: 18px 24px;" />
     <text x="30" y="28" class="title-text">Kirana Retailer Hub</text>
-    <rect x="210" y="15" width="82" height="18" rx="9" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.4)" stroke-width="0.75" />
-    <text x="251" y="27" text-anchor="middle" class="pill-text" fill="#7DD3FC">BYOK COOKIE</text>
+    <rect x="234" y="15" width="58" height="18" rx="9" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.4)" stroke-width="0.75" />
+    <text x="263" y="27" text-anchor="middle" class="pill-text" fill="#7DD3FC">BYOK COOKIE</text>
 
     <text x="18" y="49" class="sub-text">d2d-kirana-hub.netlify.app</text>
     <text x="18" y="64" class="sub-text">local: 127.0.0.1:4173 /kirana_retailer</text>
@@ -196,40 +201,39 @@
     <text x="18" y="214" class="sub-text">router: api.otari.ai/api/v1 · qwen3.8-flash</text>
   </g>
 
+  
   <g transform="translate(536, 52)">
     <rect x="4" y="5" width="360" height="106" rx="12" class="card-shadow" />
     <rect x="0" y="0" width="360" height="106" rx="12" class="card-surface" />
     <rect x="0" y="0" width="360" height="4" rx="2" fill="url(#accent-alpha)" />
 
-    <circle cx="18" cy="22" r="4.2" class="dot-emerald">
-      <animate attributeName="r" values="3.6;5.0;3.6" dur="2.2s" begin="0.6s" repeatCount="indefinite" />
-    </circle>
+    <circle cx="18" cy="22" r="4.5" class="dot-emerald" style="transform-origin: 18px 22px;" />
     <text x="30" y="26" class="title-text">Wholesaler Alpha</text>
-    <rect x="240" y="13" width="104" height="18" rx="9" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.4)" stroke-width="0.75" />
-    <text x="292" y="25" text-anchor="middle" class="pill-text" fill="#6EE7B7">36-48h · 91% rel</text>
+    <rect x="255" y="13" width="87" height="18" rx="9" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.4)" stroke-width="0.75" />
+    <text x="298.5" y="25" text-anchor="middle" class="pill-text" fill="#6EE7B7">36-48h · 91% rel</text>
 
     <text x="18" y="45" class="sub-text">d2d-wholesaler-alpha.netlify.app · localhost:4174</text>
     <text x="18" y="65" class="meta-text">• 12 SKUs · deeper bulk tiers (8 / 15 / 20%)</text>
     <text x="18" y="85" class="meta-text">• 4 read bridge actions + reserve_order popup</text>
   </g>
 
+  
   <g transform="translate(536, 182)">
     <rect x="4" y="5" width="360" height="106" rx="12" class="card-shadow" />
     <rect x="0" y="0" width="360" height="106" rx="12" class="card-surface" />
     <rect x="0" y="0" width="360" height="4" rx="2" fill="url(#accent-beta)" />
 
-    <circle cx="18" cy="22" r="4.2" class="dot-amber">
-      <animate attributeName="r" values="3.6;5.0;3.6" dur="2.2s" begin="1.2s" repeatCount="indefinite" />
-    </circle>
+    <circle cx="18" cy="22" r="4.5" class="dot-amber" style="transform-origin: 18px 22px;" />
     <text x="30" y="26" class="title-text">Wholesaler Beta</text>
-    <rect x="240" y="13" width="104" height="18" rx="9" fill="rgba(251,191,36,0.14)" stroke="rgba(251,191,36,0.4)" stroke-width="0.75" />
-    <text x="292" y="25" text-anchor="middle" class="pill-text" fill="#FDE68A">6-10h · 97% rel</text>
+    <rect x="255" y="13" width="87" height="18" rx="9" fill="rgba(251,191,36,0.14)" stroke="rgba(251,191,36,0.4)" stroke-width="0.75" />
+    <text x="298.5" y="25" text-anchor="middle" class="pill-text" fill="#FDE68A">6-10h · 97% rel</text>
 
     <text x="18" y="45" class="sub-text">d2d-wholesaler-beta.netlify.app · [::1]:4175</text>
     <text x="18" y="65" class="meta-text">• 12 SKUs · express van · tighter tiers (5/9/12%)</text>
     <text x="18" y="85" class="meta-text">• IndexedDB stock + idempotent SHA-256 receipts</text>
   </g>
 
+  
   <text x="24" y="321" class="sub-text">Trust Boundary: Hidden iframe for pure reads · Supplier-origin popup for irreversible reservations</text>
   <text x="896" y="321" text-anchor="end" class="sub-text">105/105 HTTPS PASS</text>
 </svg>
