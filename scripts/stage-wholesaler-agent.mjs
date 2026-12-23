@@ -69,6 +69,10 @@ const writeWinSrc = path.join(sharedAgenticDir, "bridge", "write-window.js");
 if (await exists(writeWinSrc)) {
   await cp(writeWinSrc, path.join(outDir, "bridge", "write-window.js"), { force: true });
 }
+const writeWinCssSrc = path.join(sharedAgenticDir, "bridge", "write-window.css");
+if (await exists(writeWinCssSrc)) {
+  await cp(writeWinCssSrc, path.join(outDir, "bridge", "write-window.css"), { force: true });
+}
 
 console.log(`[stage] Running official build_network.mjs --manifest...`);
 execFileSync(

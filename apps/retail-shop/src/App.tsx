@@ -19,6 +19,7 @@ import { NetworkMeshSvg } from './components/NetworkMeshSvg';
 import { ScrollReveal } from './components/ScrollReveal';
 import { SmoothHorizontalTrack } from './components/SmoothHorizontalTrack';
 import { Tilt3DCard } from './components/Tilt3DCard';
+import { JudgeModePanel } from './components/JudgeModePanel';
 
 type TraceTone = 'ok' | 'warn' | 'danger' | 'brand';
 
@@ -243,6 +244,16 @@ export function App() {
     }
   }
 
+  const handleResetDemo = useCallback(() => {
+    const fresh = createInitialRetailerState();
+    stateRef.current = fresh;
+    setState(fresh);
+    setRankMode('balanced');
+    setChecksumError(null);
+    setTraceEvents([]);
+    setBanner({ text: 'Demo store state reset to initial seed inventory.', isError: false });
+  }, []);
+
   const plan = buildRestockPlan(state);
   const ranking = compareSupplierQuotes(state, rankMode);
   const quotes = Object.values(state.quotesById);
@@ -354,6 +365,7 @@ export function App() {
           </div>
 
           <div className="d2d-nav-links">
+            <a className="d2d-nav-pill" href="#judge-mode">Judge Mode</a>
             <a className="d2d-nav-pill" href="#trace">Protocol Trace</a>
             <a className="d2d-nav-pill" href="#operations">Inventory &amp; Quotes</a>
             <a className="d2d-nav-pill" href="#assistant">Assistant</a>
@@ -459,6 +471,27 @@ export function App() {
               <span>{banner.text}</span>
             </div>
           ) : null}
+
+          <JudgeModePanel
+            skuCount={state.inventory.length}
+            lowStockCount={plan.lineCount}
+            supplierReplyCount={supplierCount}
+            quoteCount={quotes.length}
+            completeQuoteCount={completeQuotesCount}
+            partialQuoteCount={partialQuotesCount}
+            checksumError={checksumError}
+            hasWinner={ranking.winner !== null}
+            winnerSummary={ranking.winner ? `${ranking.winner.supplierName} (${ranking.winner.totalFormatted}, ${ranking.winner.etaHours}h ETA)` : null}
+            rankMode={rankMode}
+            poCount={approvals.length}
+            latestPoId={latestPo ? latestPo.orderApprovalId : null}
+            stateVersion={state.stateVersion}
+            traceCount={traceEvents.length}
+            expectedThemeHex="#1D4ED8"
+            onLoadPrompt={(q) => { void handlePromptChipClick(q); }}
+            onSetRankMode={setRankMode}
+            onResetDemo={handleResetDemo}
+          />
         </section>
 
         <ScrollReveal>

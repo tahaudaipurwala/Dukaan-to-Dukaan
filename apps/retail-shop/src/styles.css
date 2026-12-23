@@ -752,3 +752,238 @@
     animation: none;
   }
 }
+/* === Phase 9C: Judge Mode === */
+.judge-shell {
+  margin-top: 20px;
+  padding: 20px 24px;
+  background: var(--bg-card);
+  border-color: var(--brand-border);
+}
+
+.judge-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.judge-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.judge-bar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-heading);
+  letter-spacing: -0.02em;
+}
+
+.judge-bar-sub {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.judge-bar-actions,
+.judge-confirm-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.judge-body {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.judge-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.judge-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.judge-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.judge-col-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-heading);
+}
+
+.judge-seg {
+  display: inline-flex;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.judge-seg-btn {
+  background: transparent;
+  color: var(--ink-muted);
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.judge-seg-btn.is-active {
+  background: var(--bg-card);
+  color: var(--brand);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+}
+
+.judge-note {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.judge-step-list {
+  display: grid;
+  gap: 8px;
+}
+
+.judge-prompt-btn {
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms var(--ease-press);
+}
+
+.judge-prompt-btn:hover {
+  background: var(--bg-card);
+  border-color: var(--brand-border);
+  transform: translateY(-1px);
+}
+
+.judge-prompt-btn:active {
+  transform: scale(0.98);
+}
+
+.judge-prompt-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.judge-prompt-text {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.judge-checklist {
+  display: grid;
+  gap: 8px;
+}
+
+.judge-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+}
+
+.judge-check-row.is-done {
+  border-color: var(--ok-border);
+  background: var(--bg-card);
+}
+
+.judge-check-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-heading);
+}
+
+.judge-check-detail {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.judge-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.judge-trust-tile,
+.judge-storage-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.judge-trust-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.judge-trust-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.judge-disclaimer {
+  font-size: 0.74rem;
+  color: var(--ink-subtle);
+  line-height: 1.45;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+
+@media (max-width: 960px) {
+  .judge-grid,
+  .judge-trust-grid {
+    grid-template-columns: 1fr;
+  }
+}

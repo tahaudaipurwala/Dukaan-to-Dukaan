@@ -1,386 +1,418 @@
-// A write this site shares with other agent sites, such as a booking or an order.
-// bridge-actions.js registers it.
-//
-// A partner's write runs in a window on this site that the visitor sees, not in the
-// partner's page. This module shows there what will happen and a form for the visitor's
-// own details, with the site's stylesheet. The calling assistant gets back only a
-// reference and what was done, never what the visitor typed.
-//
-// TODO: import the site's business code, the module whose rules the page's own form
-// uses. Do not import a module that reads or changes the page when it loads.
-import { SiteStore } from "../js/site-store.js";
+// Cross-origin human-confirmed stock reservation window for Dukaan-to-Dukaan suppliers.
+// Runs in a visible window on the supplier's real origin when a trusted partner calls reserve_order.
+// Visitor-entered contact/delivery notes stay strictly inside this window and are never returned to the caller.
+import {
+  commitLiveReservation,
+  getCatalogIds,
+  getSupplierMeta,
+  previewLiveReservation,
+} from "../bridge-core.js";
 
-/**
- * Shares one write, made in one call, with the rules the page's own form uses.
- *
- * The window starts a fresh store, like a fresh page, so it cannot see what the visitor
- * did on the site's page, such as a basket. A site with no server keeps the change only
- * in this window. A real site sends it to its own server in submit.
- */
 export class WriteWindow {
-  /**
-   * The sites allowed to make this write, as exact origins with the port. Never "*".
-   * TODO: list only the partner sites that may make it.
-   */
-  static CALLERS = [
-    "https://partner.example",
-  ];
-
-  /**
-   * The visitor's own details, which the agents never see. TODO: the fields the page's
-   * own form asks for, with the store's names.
-   */
   static FIELDS = [
     {
-      name: "name",
-      label: "Name",
+      name: "contactName",
+      label: "Buyer / Shop Contact Name",
       type: "text",
-      autocomplete: "name",
+      autocomplete: "organization",
       maxLength: 80,
+      required: true,
+      placeholder: "e.g., Gupta Kirana Store",
     },
     {
-      name: "email",
-      label: "Email",
-      type: "email",
-      autocomplete: "email",
+      name: "deliveryNote",
+      label: "Delivery Gate / Phone Note (optional, stays on this site)",
+      type: "text",
+      autocomplete: "off",
       maxLength: 120,
+      required: false,
+      placeholder: "e.g., Back shutter after 10 AM",
     },
   ];
 
-  /**
-   * TODO: the site's name, for the window's header and title.
-   */
-  static SITE_NAME = "<Site name>";
+  static definition(callers) {
+    const ids = getCatalogIds();
+    const productIdProp = {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description: "Supplier productId from get_catalogue / check_availability.",
+      ...(ids.length > 0 ? { enum: ids } : {}),
+    };
 
-  /**
-   * TODO: the confirm button's label, which says what it does, such as "Book this trip".
-   */
-  static CONFIRM_LABEL = "<Confirm>";
-
-  /**
-   * Describe the shared write.
-   *
-   * :return: The action definition.
-   */
-  static definition() {
     return {
-      // TODO: a name the page has no action for, such as book_<thing> or place_order.
-      name: "submit_request",
-      // Say that a window opens and that the visitor types their own details, so the agent
-      // never asks for them, and what comes back.
-      description: "TODO: <Make the change> in one call. Call <the read> first and use its ids. A window opens on this site, where the visitor checks it and types their own <details>, so never ask for them. It returns only once the visitor has confirmed or cancelled there: with ok true, it is done and the window has closed. Returns the <reference> and what was done, or ok false with the site's reason, such as the visitor cancelling.",
-      // "irreversible" for a change the visitor cannot undo, such as a booking or an order,
-      // or "write" for one they can. A partner's write opens this window either way.
+      name: "reserve_order",
+      description:
+        "Reserve stock and issue an order receipt on this supplier origin against live IndexedDB inventory in one call. Call check_availability and generate_bulk_quote first and pass items[]. A confirmation window opens on this supplier's site where the buyer checks live stock and INR totals and enters their own contact/delivery details locally, so never ask for personal details in chat. Returns ok true with orderId, totalAmount, deliveryLabel, availabilityStatus, and receiptDigestSha256 (never the visitor's typed details), or ok false with a reason.",
       effect: "irreversible",
       availability: "bridge",
-      callerOrigins: WriteWindow.CALLERS,
-      // The form below shows the change and asks the visitor to confirm or cancel, so the
-      // bridge's generic dialog of the raw arguments is not needed.
+      callerOrigins: callers,
       confirmsInWindow: true,
-      // TODO: only what the agent knows, such as what to book and for how many people.
-      // Never names, emails, phone numbers or addresses.
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: [
-          "itemId",
-          "quantity",
-        ],
+        required: ["items"],
         properties: {
-          itemId: {
-            type: "string",
-            // An enum of real ids stops the model from inventing items.
-            enum: SiteStore.itemIds(),
-            description: "TODO: Item id from <the read>.",
+          items: {
+            type: "array",
+            minItems: 1,
+            maxItems: 20,
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["productId", "quantity"],
+              properties: {
+                productId: productIdProp,
+                quantity: { type: "integer", minimum: 1, maximum: 10000 },
+              },
+            },
           },
-          quantity: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-            description: "TODO: How many.",
-          },
+          deliveryMode: { type: "string", enum: ["pickup", "delivery"] },
+          allowPartialFulfillment: { type: "boolean" },
+          idempotencyKey: { type: "string", minLength: 4, maxLength: 80 },
         },
       },
-      execute: WriteWindow.start,
+      execute: (args, context) => WriteWindow.start(args, context, callers),
     };
   }
 
-  /**
-   * Check the request with the site's rules, then ask the visitor in this window.
-   *
-   * :param args: The validated request.
-   * :param context: The bridge's call details, with the calling site's origin.
-   * :return: A refusal now, or a promise of the result or the visitor's cancel.
-   */
-  static start(args, context) {
-    const store = new SiteStore();
-    // A request the site would refuse gets no form, only the site's reason.
-    const problem = store.problem(args);
-    if (problem) {
+  static async start(args, context, callers) {
+    const rawCaller = context?.callerOrigin;
+    if (typeof rawCaller === "string" && rawCaller.length > 0 && !callers.includes(rawCaller)) {
       return {
         ok: false,
-        reason: problem,
+        reason: `Caller origin ${rawCaller} is not authorized to reserve stock on this supplier.`,
       };
     }
+
+    const preview = await previewLiveReservation(args ?? {}, rawCaller);
+    if (!preview.ok) {
+      return { ok: false, reason: preview.reason };
+    }
+
+    if (preview.idempotentReplay) {
+      return {
+        ok: true,
+        idempotentReplay: true,
+        orderId: preview.receipt.orderId,
+        supplierId: preview.supplierId,
+        supplierName: preview.businessName,
+        totalAmount: preview.receipt.totalAmount,
+        totalFormatted: preview.receipt.totalFormatted,
+        deliveryLabel: preview.receipt.deliveryLabel,
+        availabilityStatus: preview.receipt.availabilityStatus,
+        receiptDigestSha256: preview.receipt.receiptDigestSha256,
+        note: "Existing reservation returned for this idempotencyKey without deducting stock again.",
+      };
+    }
+
+    const meta = getSupplierMeta();
     const state = {
-      store: store,
-      request: args,
-      caller: WriteWindow.hostOf(context?.callerOrigin),
+      meta,
+      preview,
+      request: args ?? {},
+      callerOrigin: rawCaller || callers[0],
+      callerHost: WriteWindow.hostOf(rawCaller || callers[0]),
       done: false,
+      submitting: false,
     };
-    return new Promise(WriteWindow.showForm.bind(null, state));
+    return new Promise((resolve) => WriteWindow.showForm(state, resolve));
   }
 
-  /**
-   * Show what will happen and the details form, and wait for the visitor.
-   *
-   * :param state: The store, the request, the caller and whether the form is done.
-   * :param resolve: Resolves the action with its result.
-   */
   static showForm(state, resolve) {
     state.resolve = resolve;
-    document.title = WriteWindow.SITE_NAME;
+    document.documentElement.dataset.supplier = state.meta.supplierId;
+    document.title = `${state.meta.businessName} \u2014 Confirm Stock Reservation`;
     WriteWindow.addStyles();
-    const box = WriteWindow.element("main", "");
-    box.append(
+
+    const main = WriteWindow.el("main", "", "ww-main");
+    main.append(
       WriteWindow.intro(state),
       WriteWindow.summaryCard(state),
-      WriteWindow.form(state, box),
+      WriteWindow.form(state, main),
     );
-    document.body.append(WriteWindow.header(), box);
-    state.form.elements[WriteWindow.FIELDS[0].name].focus();
+    document.body.replaceChildren(WriteWindow.header(state), main);
+    state.form?.elements[WriteWindow.FIELDS[0].name]?.focus();
   }
 
-  /**
-   * Add the site's stylesheet to the page head.
-   */
   static addStyles() {
-    // Resolved from this module, so the bridge page's own location does not matter.
+    if (document.querySelector('link[data-ww-style="1"]')) return;
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
-    // TODO: the site's stylesheet, and its icon if it has one.
-    sheet.href = new URL("../styles.css", import.meta.url).href;
+    sheet.href = new URL("./write-window.css", import.meta.url).href;
+    sheet.setAttribute("data-ww-style", "1");
     document.head.append(sheet);
   }
 
-  /**
-   * Make the site's header, with its name, so the visitor sees whose window this is.
-   *
-   * :return: The header element.
-   */
-  static header() {
-    const header = document.createElement("header");
-    header.append(WriteWindow.element("span", WriteWindow.SITE_NAME, "brand"));
+  static header(state) {
+    const header = WriteWindow.el("header", "", "ww-header");
+    header.append(
+      WriteWindow.el("span", state.meta.businessName, "ww-brand"),
+      WriteWindow.el("span", window.location.origin, "ww-origin"),
+    );
     return header;
   }
 
-  /**
-   * Say which site asked for this, and where the visitor's details go.
-   *
-   * :param state: The window's state, with the caller's host.
-   * :return: The intro section.
-   */
   static intro(state) {
-    const intro = WriteWindow.element("section", "", "intro");
-    intro.append(
-      WriteWindow.element("h1", "TODO: <Book your trip>"),
-      WriteWindow.element("p", `The assistant on ${state.caller} asked us to do this for you. Type your details here, not in the chat. When you confirm, its chat gets the reference and what was done, not your details.`),
+    const section = WriteWindow.el("section", "", "ww-intro");
+    section.append(
+      WriteWindow.el("h1", "Confirm live stock reservation"),
+      WriteWindow.el(
+        "p",
+        `The assistant on ${state.callerHost} requested a reservation from ${state.meta.businessName}. Enter your contact details here, not in the partner chat. Only the order ID, INR total, fulfilment status, and SHA-256 digest return to ${state.callerHost}.`,
+      ),
     );
-    return intro;
+    return section;
   }
 
-  /**
-   * Show what will happen and what it costs, with the site's own terms.
-   *
-   * :param state: The window's state, with the store and the request.
-   * :return: The summary section.
-   */
   static summaryCard(state) {
-    const card = WriteWindow.element("section", "", "panel");
-    card.setAttribute("aria-label", "What you are confirming");
-    // TODO: the lines the page's own form shows before it confirms, such as the item,
-    // the date, the price and the cancelling terms, from the store's own methods.
-    for (const line of state.store.summaryLines(state.request)) {
-      card.append(WriteWindow.element("p", line));
+    const p = state.preview;
+    const card = WriteWindow.el("section", "", "ww-panel");
+    card.setAttribute("aria-label", "Live reservation summary");
+
+    const top = WriteWindow.el("div", "", "ww-panel-top");
+    top.append(WriteWindow.el("h2", "Live Inventory Check", "ww-section-title"));
+    const badgeClass =
+      p.availabilityStatus === "complete" ? "ww-badge ww-badge-ok" : "ww-badge ww-badge-warn";
+    top.append(WriteWindow.el("span", p.availabilityStatus.toUpperCase(), badgeClass));
+
+    const table = document.createElement("table");
+    table.className = "ww-table";
+    const thead = document.createElement("thead");
+    const hrow = document.createElement("tr");
+    for (const [label, isNum] of [
+      ["SKU", false],
+      ["Req", true],
+      ["Live Avail", true],
+    ]) {
+      const th = WriteWindow.el("th", label, isNum ? "ww-num" : "");
+      hrow.append(th);
     }
+    thead.append(hrow);
+    table.append(thead);
+
+    const tbody = document.createElement("tbody");
+    for (const row of p.itemRows) {
+      const tr = document.createElement("tr");
+      const nameTd = document.createElement("td");
+      nameTd.append(
+        WriteWindow.el("div", row.name, ""),
+        WriteWindow.el("div", `${row.productId} \u00B7 ${row.unit}`, "ww-mono"),
+      );
+      tr.append(
+        nameTd,
+        WriteWindow.el("td", String(row.requestedQty), "ww-num"),
+        WriteWindow.el("td", String(row.availableQty), "ww-num"),
+      );
+      tbody.append(tr);
+    }
+    table.append(tbody);
+
+    const totals = WriteWindow.el("div", "", "ww-totals");
+    const addRow = (label, value, isFinal = false) => {
+      const r = WriteWindow.el("div", "", isFinal ? "ww-total-row ww-total-final" : "ww-total-row");
+      r.append(WriteWindow.el("span", label), WriteWindow.el("span", value));
+      totals.append(r);
+    };
+    addRow("List Subtotal", p.listSubtotalFormatted);
+    addRow("Bulk Discount", `-${p.discountFormatted}`);
+    addRow("Payable Total", p.finalTotalFormatted, true);
+
+    const metaLine = WriteWindow.el(
+      "p",
+      `Dispatch: ${p.deliveryLabel} (${p.deliveryMode}) \u00B7 Storage: ${p.storageBackend} \u00B7 Key: ${p.idempotencyKey}`,
+      "ww-meta ww-mono",
+    );
+
+    card.append(top, table, totals, metaLine);
     return card;
   }
 
-  /**
-   * Make the details form, with the confirm button and Cancel.
-   *
-   * :param state: The window's state. The form and its error lines are stored on it.
-   * :param box: The window's content, replaced once the visitor confirms or cancels.
-   * :return: The form.
-   */
-  static form(state, box) {
-    const form = WriteWindow.element("form", "", "panel");
+  static form(state, main) {
+    const form = WriteWindow.el("form", "", "ww-panel");
     form.noValidate = true;
     state.form = form;
     state.messages = {};
-    // A problem with the request itself, found when the visitor confirms, shows first.
-    state.messages.request = WriteWindow.message("request");
-    state.messages.request.setAttribute("role", "alert");
+
+    const reqErr = WriteWindow.errorLine("request");
+    reqErr.setAttribute("role", "alert");
+    state.messages.request = reqErr;
+
     const fieldset = document.createElement("fieldset");
-    fieldset.append(WriteWindow.element("legend", "Your details"));
-    for (const field of WriteWindow.FIELDS) {
-      fieldset.append(WriteWindow.field(state, field));
+    fieldset.className = "ww-fieldset";
+    fieldset.append(WriteWindow.el("legend", "Local buyer confirmation (never sent to partner chat)"));
+
+    for (const f of WriteWindow.FIELDS) {
+      const wrap = WriteWindow.el("div", "", "ww-field");
+      const id = `ww-${f.name}`;
+      const label = WriteWindow.el("label", f.label);
+      label.htmlFor = id;
+      const input = document.createElement("input");
+      input.id = id;
+      input.name = f.name;
+      input.type = f.type;
+      input.autocomplete = f.autocomplete;
+      input.maxLength = f.maxLength;
+      input.required = f.required;
+      input.placeholder = f.placeholder;
+      const err = WriteWindow.errorLine(f.name);
+      input.setAttribute("aria-describedby", err.id);
+      state.messages[f.name] = err;
+      wrap.append(label, input, err);
+      fieldset.append(wrap);
     }
-    const confirmButton = WriteWindow.element("button", WriteWindow.CONFIRM_LABEL);
-    confirmButton.type = "submit";
-    const cancelButton = WriteWindow.element("button", "Cancel", "secondary");
-    cancelButton.type = "button";
-    const actions = WriteWindow.element("div", "", "actions");
-    actions.append(confirmButton, cancelButton);
-    form.append(state.messages.request, fieldset, actions);
-    form.addEventListener("submit", WriteWindow.submit.bind(null, state, box));
-    cancelButton.addEventListener("click", WriteWindow.cancel.bind(null, state, box));
+
+    const checkWrap = WriteWindow.el("label", "", "ww-check");
+    const approveBox = document.createElement("input");
+    approveBox.type = "checkbox";
+    approveBox.name = "humanApproved";
+    approveBox.id = "ww-humanApproved";
+    checkWrap.append(
+      approveBox,
+      WriteWindow.el(
+        "span",
+        `I approve this irreversible stock reservation of ${state.preview.finalTotalFormatted} against live inventory on ${state.meta.businessName}.`,
+      ),
+    );
+    const approveErr = WriteWindow.errorLine("humanApproved");
+    approveErr.setAttribute("role", "alert");
+    state.messages.humanApproved = approveErr;
+
+    const confirmBtn = WriteWindow.el("button", "Confirm & Reserve Stock", "ww-btn ww-btn-primary");
+    confirmBtn.type = "submit";
+    const cancelBtn = WriteWindow.el("button", "Cancel", "ww-btn ww-btn-secondary");
+    cancelBtn.type = "button";
+    state.confirmBtn = confirmBtn;
+    state.cancelBtn = cancelBtn;
+
+    const actions = WriteWindow.el("div", "", "ww-actions");
+    actions.append(confirmBtn, cancelBtn);
+
+    form.append(reqErr, fieldset, checkWrap, approveErr, actions);
+    form.addEventListener("submit", (e) => void WriteWindow.submit(state, main, e));
+    cancelBtn.addEventListener("click", () => WriteWindow.cancel(state, main));
     return form;
   }
 
-  /**
-   * Make one labelled input with its error line.
-   *
-   * :param state: The window's state. The field's error line is stored on it.
-   * :param field: The field from FIELDS.
-   * :return: The field's wrapper.
-   */
-  static field(state, field) {
-    const id = `write-${field.name}`;
-    const wrap = WriteWindow.element("div", "", "field");
-    const label = WriteWindow.element("label", field.label);
-    label.htmlFor = id;
-    const input = document.createElement("input");
-    input.id = id;
-    input.name = field.name;
-    input.type = field.type;
-    input.autocomplete = field.autocomplete;
-    input.maxLength = field.maxLength;
-    input.required = true;
-    state.messages[field.name] = WriteWindow.message(field.name);
-    input.setAttribute("aria-describedby", state.messages[field.name].id);
-    wrap.append(label, input, state.messages[field.name]);
-    return wrap;
-  }
-
-  /**
-   * Check the details with the site's rules, and make the change when they pass.
-   *
-   * :param state: The window's state, with the form, the store and the resolver.
-   * :param box: The window's content, replaced once the change is made.
-   * :param event: The submit event.
-   */
-  static submit(state, box, event) {
-    event.preventDefault();
-    if (state.done) {
-      return;
-    }
-    const details = {};
-    for (const field of WriteWindow.FIELDS) {
-      details[field.name] = state.form.elements[field.name].value;
-    }
-    // TODO: the same checks the page's own form runs, as {fieldName: message}. Put a
-    // problem with the request itself under "request".
-    const errors = state.store.detailErrors(state.request, details);
-    WriteWindow.showErrors(state, errors);
-    if (Object.keys(errors).length > 0) {
-      return;
-    }
-    // TODO: the same call the page's own form makes. A real site sends it to its server.
-    const done = state.store.submit(state.request, details);
-    state.done = true;
-    box.replaceChildren(WriteWindow.confirmation(state, done));
-    state.resolve(WriteWindow.result(done));
-  }
-
-  /**
-   * Show each error under its field, mark the field invalid, and focus the first one.
-   *
-   * :param state: The window's state, with the form and its error lines.
-   * :param errors: The store's errors by field name, empty when all is fine.
-   */
   static showErrors(state, errors) {
     let first = null;
-    for (const name of Object.keys(state.messages)) {
-      const text = errors[name] || "";
-      state.messages[name].textContent = text;
-      state.messages[name].hidden = !text;
-      const input = state.form.elements[name];
+    for (const key of Object.keys(state.messages)) {
+      const msg = errors[key] || "";
+      state.messages[key].textContent = msg;
+      state.messages[key].hidden = !msg;
+      const input = state.form.elements[key];
       if (input) {
-        input.setAttribute("aria-invalid", text ? "true" : "false");
-        if (text && !first) {
-          first = input;
-        }
+        input.setAttribute("aria-invalid", msg ? "true" : "false");
+        if (msg && !first) first = input;
       }
     }
     first?.focus();
   }
 
-  /**
-   * Show the result in this window. TODO: add what the page's own confirmation shows,
-   * such as what was done and the details the visitor typed, so they can check them here.
-   *
-   * :param state: The window's state, with the caller's host.
-   * :param done: The store's result, with its reference.
-   * :return: The confirmation section.
-   */
-  static confirmation(state, done) {
-    const box = WriteWindow.element("section", "", "confirmation");
-    box.append(
-      WriteWindow.element("h2", "Done"),
-      WriteWindow.element("p", `Your reference is ${done.reference}.`),
-      WriteWindow.element("p", `This window closes now. The chat on ${state.caller} shows the reference too.`),
-    );
-    return box;
-  }
+  static async submit(state, main, event) {
+    event.preventDefault();
+    if (state.done || state.submitting) return;
 
-  /**
-   * End the action without a change, after the visitor clicks Cancel.
-   *
-   * :param state: The resolver, the caller's host and whether the form is done.
-   * :param box: The window's content.
-   */
-  static cancel(state, box) {
-    if (state.done) {
+    const contactName = String(state.form.elements.contactName.value ?? "").trim();
+    const deliveryNote = String(state.form.elements.deliveryNote.value ?? "").trim();
+    const approved = Boolean(state.form.elements.humanApproved.checked);
+
+    const errors = {};
+    if (contactName.length < 2) {
+      errors.contactName = "Enter a buyer or shop contact name (at least 2 characters).";
+    }
+    if (!approved) {
+      errors.humanApproved = "Tick the box above to confirm this irreversible stock reservation.";
+    }
+    WriteWindow.showErrors(state, errors);
+    if (Object.keys(errors).length > 0) return;
+
+    state.submitting = true;
+    state.confirmBtn.disabled = true;
+    state.cancelBtn.disabled = true;
+    state.confirmBtn.textContent = "Reserving live stock...";
+
+    let committed;
+    try {
+      committed = await commitLiveReservation(
+        state.request,
+        state.callerOrigin,
+        state.preview.idempotencyKey,
+      );
+    } catch (err) {
+      state.submitting = false;
+      state.confirmBtn.disabled = false;
+      state.cancelBtn.disabled = false;
+      state.confirmBtn.textContent = "Confirm & Reserve Stock";
+      WriteWindow.showErrors(state, {
+        request: err instanceof Error ? err.message : "Failed to persist reservation on this origin.",
+      });
       return;
     }
+
+    if (!committed.ok) {
+      state.submitting = false;
+      state.confirmBtn.disabled = false;
+      state.cancelBtn.disabled = false;
+      state.confirmBtn.textContent = "Confirm & Reserve Stock";
+      WriteWindow.showErrors(state, { request: committed.reason });
+      return;
+    }
+
     state.done = true;
-    const notice = WriteWindow.element("section", "", "panel");
-    notice.append(
-      WriteWindow.element("h2", "Cancelled"),
-      WriteWindow.element("p", `Nothing was done. This window closes now, and the chat on ${state.caller} carries on.`),
+    const r = committed.receipt;
+    const box = WriteWindow.el("section", "", "ww-confirm-box");
+    box.append(
+      WriteWindow.el("h2", committed.idempotentReplay ? "Reservation already recorded" : "Stock reserved"),
+      WriteWindow.el("p", `Order ID: ${r.orderId} \u00B7 Total: ${r.totalFormatted}`),
+      WriteWindow.el("div", `SHA-256 Digest: ${r.receiptDigestSha256}`, "ww-digest"),
+      WriteWindow.el(
+        "p",
+        `Kept locally in this window only (never returned to ${state.callerHost}): ${contactName}${deliveryNote ? ` \u2014 ${deliveryNote}` : ""}`,
+        "ww-local-only",
+      ),
+      WriteWindow.el(
+        "p",
+        `This window can close now. Open ${state.meta.businessName} to see updated stock and the order receipt. SHA-256 is a local integrity digest, not a cryptographic signature.`,
+        "ww-meta",
+      ),
     );
-    box.replaceChildren(notice);
+    main.replaceChildren(box);
+
+    // Strictly omit contactName & deliveryNote from the object returned to the partner site
     state.resolve({
-      ok: false,
-      reason: "The visitor cancelled in this site's window. Nothing was done.",
+      ok: true,
+      idempotentReplay: committed.idempotentReplay,
+      orderId: r.orderId,
+      supplierId: r.supplierId,
+      supplierName: r.supplierName,
+      totalAmount: r.totalAmount,
+      totalFormatted: r.totalFormatted,
+      deliveryLabel: r.deliveryLabel,
+      availabilityStatus: r.availabilityStatus,
+      receiptDigestSha256: r.receiptDigestSha256,
+      note: "Reserved in this supplier's confirmation window. Buyer contact details stayed local and were not returned.",
     });
   }
 
-  /**
-   * Describe the result for the calling assistant. It leaves out what the visitor typed:
-   * that stays in this site's window.
-   *
-   * :param done: The store's result.
-   * :return: The reference and what was done.
-   */
-  static result(done) {
-    return {
-      ok: true,
-      // TODO: the reference and what was done, such as the item, the date and the total.
-      // Never the visitor's details.
-      reference: done.reference,
-      summary: done.summary,
-      note: "Done. The visitor checked it and typed their details in this site's window, which has now closed.",
-    };
+  static cancel(state, main) {
+    if (state.done || state.submitting) return;
+    state.done = true;
+    const notice = WriteWindow.el("section", "", "ww-panel");
+    notice.append(
+      WriteWindow.el("h2", "Reservation cancelled"),
+      WriteWindow.el(
+        "p",
+        `No stock was deducted on ${state.meta.businessName}. This window closes now and ${state.callerHost} continues.`,
+      ),
+    );
+    main.replaceChildren(notice);
+    state.resolve({
+      ok: false,
+      reason: "The buyer cancelled in this supplier site window. Nothing was reserved.",
+    });
   }
 
-  /**
-   * Give the host of the calling site, for the window's text.
-   *
-   * :param origin: The caller's origin from the bridge, if any.
-   * :return: The host, or "another site" when the origin is missing or not a URL.
-   */
   static hostOf(origin) {
     try {
       return new URL(origin).host;
@@ -389,32 +421,16 @@ export class WriteWindow {
     }
   }
 
-  /**
-   * Make an element with text and an optional class.
-   *
-   * :param tag: The tag name.
-   * :param text: The text.
-   * :param className: The class, or "" for none.
-   * :return: The element.
-   */
-  static element(tag, text, className = "") {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    if (className) {
-      element.className = className;
-    }
-    return element;
+  static el(tag, text, className = "") {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
   }
 
-  /**
-   * Make a hidden error line for one field.
-   *
-   * :param name: The field's name, for the line's id.
-   * :return: The element.
-   */
-  static message(name) {
-    const line = WriteWindow.element("p", "", "field-error");
-    line.id = `write-${name}-error`;
+  static errorLine(name) {
+    const line = WriteWindow.el("p", "", "ww-error");
+    line.id = `ww-${name}-error`;
     line.hidden = true;
     return line;
   }

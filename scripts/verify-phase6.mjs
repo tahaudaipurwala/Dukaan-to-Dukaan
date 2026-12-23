@@ -47,8 +47,7 @@ const SCHEMA_ALLOWLIST = new Set([
 ]);
 
 const ALLOWED_BRIDGE_NAMES = new Set([
-  "get_catalogue", "check_availability", "generate_bulk_quote", "evaluate_counter_offer",
-]);
+  "get_catalogue", "check_availability", "generate_bulk_quote", "evaluate_counter_offer", "reserve_order"]);
 
 let failures = 0;
 let passes = 0;
@@ -220,7 +219,12 @@ async function checkBridgeActions(site, retailerOrigin) {
 
   for (const def of registered) {
     if (!ALLOWED_BRIDGE_NAMES.has(def.name)) fail(`[${site.id}] forbidden action exposed on public bridge: "${def.name}"`);
-    if (def.effect !== "read") fail(`[${site.id}] bridge action "${def.name}" must be effect: "read" (got "${def.effect}")`);
+    if (def.name === "reserve_order") {
+      if (def.effect !== "irreversible") fail(`[${site.id}] bridge action "reserve_order" must be effect: "irreversible" (got "${def.effect}")`);
+      if (def.confirmsInWindow !== true) fail(`[${site.id}] bridge action "reserve_order" must set confirmsInWindow: true`);
+    } else if (def.effect !== "read") {
+      fail(`[${site.id}] bridge action "${def.name}" must be effect: "read" (got "${def.effect}")`);
+    }
     if (def.availability !== "bridge") fail(`[${site.id}] bridge action "${def.name}" missing availability: "bridge"`);
     if (!Array.isArray(def.callerOrigins) || def.callerOrigins.length === 0) {
       fail(`[${site.id}] bridge action "${def.name}" has empty callerOrigins`);
@@ -233,10 +237,12 @@ async function checkBridgeActions(site, retailerOrigin) {
   }
 
   const names = new Set(registered.map((d) => d.name));
-  if (names.has("get_order_status") || names.has("reserve_order")) {
-    fail(`[${site.id}] private/mutating action leaked onto bridge`);
+  if (names.has("get_order_status")) {
+    fail(`[${site.id}] private action "get_order_status" leaked onto bridge`);
   } else {
-    pass(`[${site.id}] bridge exposes ${registered.length} read-only actions (no reserve_order / get_order_status)`);
+    const readCount = registered.filter((d) => d.effect === "read").length;
+    const writeCount = registered.filter((d) => d.effect === "irreversible" && d.confirmsInWindow === true).length;
+    pass(`[${site.id}] bridge exposes ${readCount} read action(s) + ${writeCount} confirmsInWindow write (no get_order_status)`);
   }
 
   const corePath = path.join(site.distDir, "bridge-core.js");

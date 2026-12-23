@@ -1,5 +1,5 @@
 // Cross-origin actions shared with partner agent sites via bridge/action-bridge.html.
-// Runs in a hidden frame on this supplier's origin with NO React page mounted.
+// Read actions run in a hidden frame; reserve_order opens write-window.js on this supplier origin.
 import {
   getCatalogIds,
   readCatalogue,
@@ -7,6 +7,7 @@ import {
   previewBulkQuote,
   previewCounterOffer,
 } from "../bridge-core.js";
+import { WriteWindow } from "./write-window.js";
 
 class WholesalerBridgeActions {
   static CALLERS = ["http://127.0.0.1:4173"];
@@ -27,6 +28,7 @@ class WholesalerBridgeActions {
     actions.register(WholesalerBridgeActions.checkAvailabilityAction());
     actions.register(WholesalerBridgeActions.generateBulkQuoteAction());
     actions.register(WholesalerBridgeActions.evaluateCounterOfferAction());
+    actions.register(WholesalerBridgeActions.reserveOrderAction());
   }
 
   static getCatalogueAction() {
@@ -117,7 +119,7 @@ class WholesalerBridgeActions {
   static evaluateCounterOfferAction() {
     return {
       name: "evaluate_counter_offer",
-      description: "Evaluate a 1–5 pp extra discount counter-offer against margin floors and quote rules using items[]. Changes nothing and locks no stock.",
+      description: "Evaluate a 1-5 pp extra discount counter-offer against margin floors and quote rules using items[]. Changes nothing and locks no stock.",
       effect: "read",
       availability: "bridge",
       callerOrigins: WholesalerBridgeActions.CALLERS,
@@ -147,6 +149,10 @@ class WholesalerBridgeActions {
       },
       execute: (args) => previewCounterOffer(args),
     };
+  }
+
+  static reserveOrderAction() {
+    return WriteWindow.definition(WholesalerBridgeActions.CALLERS);
   }
 }
 
